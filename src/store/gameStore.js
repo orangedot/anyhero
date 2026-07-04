@@ -1,0 +1,77 @@
+import { create } from 'zustand';
+
+const useGameStore = create((set) => ({
+  gameState: 'menu', // menu, tuning, playing, paused, summary
+  
+  // Gameplay Stats
+  score: 0,
+  combo: 0,
+  maxCombo: 0,
+  health: 100,
+  
+  // Music State
+  currentSong: null, // { notes: [], duration: 0 }
+  songTime: 0,
+  isPlaying: false,
+  midiSpeed: 1.0,
+  
+  // Hit Registration (to prevent double hits)
+  hitNotes: new Set(), // Store UUIDs of hit notes
+
+  actions: {
+    setGameState: (state) => set({ gameState: state }),
+    
+    startGame: (songData) => {
+      set({ 
+        gameState: 'playing', 
+        score: 0, 
+        combo: 0, 
+        health: 100, 
+        songTime: -2, // 2 second countdown
+        currentSong: songData,
+        isPlaying: true,
+        hitNotes: new Set()
+      });
+    },
+
+    stopGame: () => set({ isPlaying: false, gameState: 'menu', currentSong: null }),
+
+    updateTime: (delta) => set((state) => {
+        if (!state.isPlaying) return {};
+        const newTime = state.songTime + (delta * state.midiSpeed);
+        
+        // Auto-end song
+        if (state.currentSong && newTime > state.currentSong.duration + 2) {
+            return { isPlaying: false, gameState: 'summary', songTime: newTime };
+        }
+        return { songTime: newTime };
+    }),
+
+    registerHit: (noteId, accuracy) => set((state) => {
+      if (state.hitNotes.has(noteId)) return {};
+      
+      const points = accuracy === 'perfect' ? 100 : 50;
+      const newCombo = state.combo + 1;
+      
+      const newHits = new Set(state.hitNotes);
+      newHits.add(noteId);
+
+      return {
+        score: state.score + (points * Math.min(newCombo, 10)), // 10x max multiplier
+        combo: newCombo,
+        maxCombo: Math.max(state.maxCombo, newCombo),
+        health: Math.min(100, state.health + 5),
+        hitNotes: newHits
+      };
+    }),
+
+    registerMiss: () => set((state) => ({
+      combo: 0,
+      health: Math.max(0, state.health - 10)
+    })),
+    
+    setMidiSpeed: (speed) => set({ midiSpeed: speed })
+  }
+}));
+
+export default useGameStore;
