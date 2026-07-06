@@ -7,10 +7,15 @@ import { freqToMidi } from '../utils/math';
 const PERFECT_WINDOW = 0.08; // 80ms
 const GOOD_WINDOW = 0.15;    // 150ms
 
+import { useRef } from 'react';
+
 export function useGameLoop() {
-  const currentPitch = useGameStore((s) => s.currentPitch);
+  const activeFreqs = useGameStore((s) => s.activeFreqs || []);
   const { gameState, currentSong, songTime, actions } = useGameStore();
   const lanes = useTunerStore((s) => s.getActiveLanes());
+  
+  // Track the last clock time each MIDI note was active
+  const lastDetectedRef = useRef({});
   
   useFrame((state, delta) => {
     if (gameState !== 'playing') return;
@@ -21,43 +26,62 @@ export function useGameLoop() {
     // 1. Advance Time
     actions.updateTime(delta);
 
-    // 2. Hit Detection Logic
-    if (currentPitch && currentPitch > 50) {
-      const detectedMidi = freqToMidi(currentPitch);
-      useGameStore.setState({ playedMidi: detectedMidi });
-      
-      // Find possible lanes matching this pitch
-      // We look for ANY lane that matches the note, because standard scales repeat notes (e.g. A4)
-      const matchingLanes = lanes.filter(l => l.midi === detectedMidi);
+    const currentTime = state.clock.getElapsedTime();
+    const activeLanesMidis = new Set(lanes.map(l => l.midi));
 
-      if (matchingLanes.length > 0) {
-        // Look for un-hit notes in these lanes near the current time
-        if (currentSong && currentSong.notes) {
-          const hitCandidate = currentSong.notes.find(note => {
-             // Does this note match one of our lanes?
-             const isLaneMatch = matchingLanes.some(l => l.laneIndex === note.laneIndex);
-             // Is it close in time?
-             const timeDiff = Math.abs(note.time - songTime);
-             // Is it already hit?
-             const notHit = !useGameStore.getState().hitNotes.has(note.id);
-             
-             return isLaneMatch && timeDiff < GOOD_WINDOW && notHit;
-          });
+    // 2. Process current frame's frequencies
+    if (activeFreqs && activeFreqs.length > 0) {
+      activeFreqs.forEach(freq => {
+        const midi = freqToMidi(freq);
+        // Only accept notes that belong to the active scale lanes
+        if (activeLanesMidis.has(midi)) {
+          lastDetectedRef.current[midi] = currentTime;
+        }
+      });
+    }
 
-          if (hitCandidate) {
-            const timeDiff = Math.abs(hitCandidate.time - songTime);
-            const accuracy = timeDiff < PERFECT_WINDOW ? 'perfect' : 'good';
-            actions.registerHit(hitCandidate.id, accuracy);
-            // Optional: Trigger Sound Effect here via global event or store
+    // 3. Determine which notes are still in their "hold" window
+    const NOTE_HOLD_TIME = 0.22; // 220ms hold window for visual stabilization
+    const detectedMidis = [];
+
+    Object.keys(lastDetectedRef.current).forEach(midiStr => {
+      const midi = parseInt(midiStr);
+      const lastTime = lastDetectedRef.current[midi];
+      if (currentTime - lastTime < NOTE_HOLD_TIME) {
+        detectedMidis.push(midi);
+      }
+    });
+
+    // 4. Update store state
+    useGameStore.setState({ 
+      playedMidis: detectedMidis,
+      playedMidi: detectedMidis[0] || null
+    });
+
+    // 5. Hit Detection Logic (runs on raw instant frequencies to ensure frame-perfect accuracy)
+    if (activeFreqs && activeFreqs.length > 0) {
+      activeFreqs.forEach(freq => {
+        const detectedMidi = freqToMidi(freq);
+        if (activeLanesMidis.has(detectedMidi)) {
+          const matchingLanes = lanes.filter(l => l.midi === detectedMidi);
+
+          if (matchingLanes.length > 0 && currentSong && currentSong.notes) {
+            const hitCandidate = currentSong.notes.find(note => {
+              const isLaneMatch = matchingLanes.some(l => l.laneIndex === note.laneIndex);
+              const timeDiff = Math.abs(note.time - songTime);
+              const notHit = !useGameStore.getState().hitNotes.has(note.id);
+              
+              return isLaneMatch && timeDiff < GOOD_WINDOW && notHit;
+            });
+
+            if (hitCandidate) {
+              const timeDiff = Math.abs(hitCandidate.time - songTime);
+              const accuracy = timeDiff < PERFECT_WINDOW ? 'perfect' : 'good';
+              actions.registerHit(hitCandidate.id, accuracy);
+            }
           }
         }
-      }
-    } else {
-      useGameStore.setState({ playedMidi: null });
+      });
     }
-    
-    // 3. Miss Detection (Cleanup)
-    // Runs periodically to fail notes that passed
-    // (Simulated here for brevity, usually check notes < songTime - WINDOW)
   });
 }

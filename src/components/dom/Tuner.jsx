@@ -33,19 +33,28 @@ export default function Tuner() {
   } = useTunerStore();
   
   const lanes = getActiveLanes();
+  const decibelThreshold = useGameStore(s => s.decibelThreshold || -46);
 
   const [selectedNoteId, setSelectedNoteId] = useState(null);
   const [detectedFreq, setDetectedFreq] = useState(0);
   const [autoMidi, setAutoMidi] = useState(null);
   const [cents, setCents] = useState(0);
-  const [noiseThreshold, setNoiseThreshold] = useState(0.005);
-  const [lastNotes, setLastNotes] = useState([]);
+  const [waterfallBlocks, setWaterfallBlocks] = useState([]);
 
   const timeoutRef = useRef(null);
 
   // Find the selected tine note details from the active lanes
   const selectedLane = lanes.find(l => l.id === selectedNoteId);
   const selectedMidi = selectedLane ? selectedLane.midi : null;
+
+  // Cleanup old waterfall blocks periodically
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const now = Date.now();
+      setWaterfallBlocks(prev => prev.filter(b => now - b.time < 2000));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const freq = currentPitch;
@@ -58,16 +67,38 @@ export default function Tuner() {
       const nearestMidi = freqToMidi(freq);
       setAutoMidi(nearestMidi);
 
-      setLastNotes(prev => {
-        if (prev.length > 0 && prev[0].midi === nearestMidi) return prev;
-        const newEntry = { id: Date.now(), name: midiToNoteName(nearestMidi), midi: nearestMidi };
-        return [newEntry, ...prev].slice(0, 6);
-      });
-
       const targetMidi = selectedMidi || nearestMidi;
+      let calculatedCents = 0;
       if (targetMidi) {
         const target = midiToFreq(targetMidi);
-        setCents(getCentsDiff(target, freq));
+        calculatedCents = getCentsDiff(target, freq);
+        setCents(calculatedCents);
+      }
+
+      // Add a waterfall block if it matches a tine in the active scale
+      const matchedLane = lanes.find(l => l.midi === nearestMidi);
+      if (matchedLane) {
+        setWaterfallBlocks(prev => {
+          // Debounce pluck block spawns on the same tine to 250ms
+          const laneBlocks = prev.filter(b => b.laneId === matchedLane.id);
+          const lastBlock = laneBlocks[0];
+          if (lastBlock && (Date.now() - lastBlock.time < 250)) {
+            return prev;
+          }
+
+          let colorClass = 'in-tune';
+          const absC = Math.abs(calculatedCents);
+          if (absC >= 20) colorClass = 'out-tune';
+          else if (absC >= 5) colorClass = 'close-tune';
+
+          const newBlock = {
+            id: `${Date.now()}-${Math.random()}`,
+            laneId: matchedLane.id,
+            colorClass,
+            time: Date.now()
+          };
+          return [newBlock, ...prev].slice(0, 40);
+        });
       }
     } else {
       if (!timeoutRef.current) {
@@ -79,7 +110,7 @@ export default function Tuner() {
         }, 1200); // Hold pitch values stable for 1.2s before clearing
       }
     }
-  }, [currentPitch, selectedMidi]);
+  }, [currentPitch, selectedMidi, lanes]);
 
   useEffect(() => {
     return () => {
@@ -142,16 +173,16 @@ export default function Tuner() {
         <h2>Tuning Dojo 🎋</h2>
         <div className="header-controls">
           <div className="noise-gate-control">
-            <span className="noise-label">🔇 Noise Gate</span>
+            <span className="noise-label">🔇 Sensitivity</span>
             <input 
               type="range" 
-              min="0.001" 
-              max="0.05" 
-              step="0.001" 
-              value={noiseThreshold} 
-              onChange={e => setNoiseThreshold(parseFloat(e.target.value))} 
+              min="-75" 
+              max="-30" 
+              step="1" 
+              value={decibelThreshold} 
+              onChange={e => useGameStore.setState({ decibelThreshold: parseInt(e.target.value) })} 
             />
-            <span className="noise-value">{(noiseThreshold * 1000).toFixed(0)}</span>
+            <span className="noise-value">{decibelThreshold} dB</span>
           </div>
           
           <div className="scale-swiper">
@@ -174,71 +205,12 @@ export default function Tuner() {
         </div>
       </div>
 
-      <div className="tuner-dojo-board">
-        {/* Left Column: Visual Kalimba Board & Notes History */}
-        <div className="tuner-left-column">
-          <div className="kalimba-board">
-            <div className="kalimba-board-cartoon">
-              {lanes.length > 0 ? (
-                <div className="kalimba-tines-row">
-                  {lanes.map(l => {
-                    const heightPct = minMidi === maxMidi ? 65 : 90 - ((l.midi - minMidi) / midiRange) * 45;
-                    const isActive = selectedNoteId === l.id;
-                    const isDetected = autoMidi === l.midi;
-                    return (
-                      <div 
-                        key={l.id}
-                        className={`kalimba-tine-wrapper ${isActive ? 'active' : ''} ${isDetected ? 'detected' : ''}`}
-                        style={{ height: `${heightPct}%` }}
-                        onClick={() => setSelectedNoteId(selectedNoteId === l.id ? null : l.id)}
-                      >
-                        <div className="kalimba-tine-metal">
-                          <div className="kalimba-tine-highlight" />
-                        </div>
-                        <div className="kalimba-tine-label">
-                          <span className="note-name">{l.note}</span>
-                          {l.calibrationOffset !== 0 && (
-                            <span className="offset-badge">*{Math.round(l.calibrationOffset)}</span>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="empty-board-message">
-                  <p>Your custom board is empty! 🪹</p>
-                  <p className="subtext">Add notes using the editor on the right or record a plucked tone to get started.</p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Rolling Note History */}
-          <div className="played-notes-history">
-            <span className="history-label">Last Played</span>
-            <div className="history-list">
-              {lastNotes.length > 0 ? (
-                lastNotes.map(n => (
-                  <span 
-                    key={n.id} 
-                    className="history-note-badge"
-                    style={{ backgroundColor: getNoteColor(n.midi) }}
-                  >
-                    {n.name}
-                  </span>
-                ))
-              ) : (
-                <span className="history-placeholder">Waiting for notes...</span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Right Column: Needle, Readout & Custom Editor */}
-        <div className="tuner-right-column">
-          <div className="tuner-control-panel-wrapper">
-            <div className="led-tuner-container">
+      <div className="tuner-dojo-board-unified">
+        {/* Main Column: The Smart Kalimba Instrument (Tuner + Board) */}
+        <div className="tuner-main-device-column">
+          <div className="kalimba-board-cartoon-unified">
+            {/* Integrated LED Tuner Screen */}
+            <div className="led-tuner-container-integrated">
               <div className="led-tuner-labels">
                 <span className="label-side">-50</span>
                 <span className="label-center">0</span>
@@ -265,17 +237,17 @@ export default function Tuner() {
               <div className="led-tuner-status">
                 {detectedFreq > 0 ? (
                   <div className={`readout-container ${tuningStatus}`}>
-                    <div className="note-display">{targetNoteName}</div>
-                    <div className="readout">{detectedFreq.toFixed(1)} Hz ({cents > 0 ? '+' : ''}{cents.toFixed(0)}¢)</div>
-                    <div className={`guidance-badge ${guidance.className}`}>{guidance.text}</div>
-                    {selectedLane ? (
-                      <div className="calibration-controls">
-                        <span className="calib-label">Calibrating selected Tine ({selectedLane.note})</span>
-                        <button className="save-btn" onClick={handleSave}>SAVE OFFSET</button>
-                      </div>
-                    ) : (
-                      <div className="calib-label">Auto-detecting pitch (Click a tine on the Kalimba to save calibration offset)</div>
-                    )}
+                    <div className="readout-row-top">
+                      <span className="note-display">{targetNoteName}</span>
+                      <span className="hz-display">{detectedFreq.toFixed(1)} Hz</span>
+                      <span className="cents-display">({cents > 0 ? '+' : ''}{cents.toFixed(0)}¢)</span>
+                    </div>
+                    <div className="readout-row-bottom">
+                      <span className={`guidance-badge ${guidance.className}`}>{guidance.text}</span>
+                      {selectedLane && (
+                        <button className="save-btn-neon" onClick={handleSave}>SAVE OFFSET</button>
+                      )}
+                    </div>
                   </div>
                 ) : (
                   <div className="waiting-container">
@@ -286,79 +258,135 @@ export default function Tuner() {
               </div>
             </div>
 
-            {/* Custom Scale Editor Toolbar */}
-            {currentScaleId === 'custom' && (
-              <div className="custom-editor-panel">
-                <div className="editor-title">🛠️ Custom Tine Builder</div>
-                
-                <div className="editor-row">
-                  <button 
-                    className="editor-btn record-btn"
-                    disabled={!detectedFreq || detectedFreq < 30}
-                    onClick={() => {
-                      if (autoMidi) {
-                        addCustomNote(autoMidi, midiToNoteName(autoMidi));
-                      }
-                    }}
-                  >
-                    🎙️ Record Played Note ({autoMidi ? midiToNoteName(autoMidi) : 'No Tone'})
-                  </button>
-                </div>
+            {/* Kalimba Tines Row */}
+            {lanes.length > 0 ? (
+              <div className="kalimba-tines-row">
+                {lanes.map(l => {
+                  const heightPct = minMidi === maxMidi ? 65 : 90 - ((l.midi - minMidi) / midiRange) * 45;
+                  const isActive = selectedNoteId === l.id;
+                  const isDetected = autoMidi === l.midi;
+                  
+                  // Compute tine-specific tuning color if detected
+                  let tineTuneStatus = '';
+                  if (isDetected && detectedFreq > 0) {
+                    const absCents = Math.abs(cents);
+                    if (absCents < 5) tineTuneStatus = 'in-tune';
+                    else if (absCents < 20) tineTuneStatus = 'close-tune';
+                    else tineTuneStatus = 'out-tune';
+                  }
 
-                <div className="editor-row">
-                  <div className="manual-selector">
-                    <select id="note-pitch-select" className="cartoon-mini-select" defaultValue="60">
-                      {Array.from({ length: 48 }, (_, i) => i + 40).map(m => (
-                        <option key={m} value={m}>{midiToNoteName(m)} (Midi {m})</option>
-                      ))}
-                    </select>
-                    <button 
-                      className="editor-btn add-btn"
-                      onClick={() => {
-                        const sel = document.getElementById('note-pitch-select');
-                        if (sel) {
-                          const m = parseInt(sel.value);
-                          addCustomNote(m, midiToNoteName(m));
-                        }
-                      }}
+                  return (
+                    <div 
+                      key={l.id}
+                      className={`kalimba-tine-wrapper ${isActive ? 'active' : ''} ${isDetected ? 'detected' : ''} ${tineTuneStatus}`}
+                      style={{ height: `${heightPct}%` }}
+                      onClick={() => setSelectedNoteId(selectedNoteId === l.id ? null : l.id)}
                     >
-                      ➕ Add Note
-                    </button>
-                  </div>
-                </div>
+                      <div className="kalimba-tine-metal">
+                        <div className="kalimba-tine-highlight" />
+                      </div>
+                      <div className="kalimba-tine-label">
+                        <span className="note-name">{l.note}</span>
+                        {l.calibrationOffset !== 0 && (
+                          <span className="offset-badge">*{Math.round(l.calibrationOffset)}</span>
+                        )}
 
-                {selectedLane && (
-                  <div className="editor-row selected-actions">
-                    <span className="editor-note-tag">Selected: {selectedLane.note}</span>
-                    <div className="btn-group">
-                      <button 
-                        className="editor-btn arrow-btn"
-                        onClick={() => moveCustomNote(selectedLane.id, -1)}
-                      >
-                        ⬅️ Move Left
-                      </button>
-                      <button 
-                        className="editor-btn arrow-btn"
-                        onClick={() => moveCustomNote(selectedLane.id, 1)}
-                      >
-                        ➡️ Move Right
-                      </button>
-                      <button 
-                        className="editor-btn delete-btn"
-                        onClick={() => {
-                          removeCustomNote(selectedLane.id);
-                          setSelectedNoteId(null);
-                        }}
-                      >
-                        🗑️ Delete
-                      </button>
+                        {/* Waterfall Roll Container */}
+                        <div className="waterfall-lane-container">
+                          {waterfallBlocks
+                            .filter(b => b.laneId === l.id)
+                            .map(b => (
+                              <div key={b.id} className={`waterfall-block ${b.colorClass}`} />
+                            ))
+                          }
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="empty-board-message">
+                <p>Your custom board is empty! 🪹</p>
+                <p className="subtext">Add notes using the editor on the right or record a plucked tone to get started.</p>
               </div>
             )}
           </div>
         </div>
+
+        {/* Side Column: Custom Tine Builder (Only if scale is Custom) */}
+        {currentScaleId === 'custom' && (
+          <div className="tuner-side-column">
+            <div className="custom-editor-panel">
+              <div className="editor-title">🛠️ Custom Tine Builder</div>
+              
+              <div className="editor-row">
+                <button 
+                  className="editor-btn record-btn"
+                  disabled={!detectedFreq || detectedFreq < 30}
+                  onClick={() => {
+                    if (autoMidi) {
+                      addCustomNote(autoMidi, midiToNoteName(autoMidi));
+                    }
+                  }}
+                >
+                  🎙️ Record Played Note ({autoMidi ? midiToNoteName(autoMidi) : 'No Tone'})
+                </button>
+              </div>
+
+              <div className="editor-row">
+                <div className="manual-selector">
+                  <select id="note-pitch-select" className="cartoon-mini-select" defaultValue="60">
+                    {Array.from({ length: 48 }, (_, i) => i + 40).map(m => (
+                      <option key={m} value={m}>{midiToNoteName(m)} (Midi {m})</option>
+                    ))}
+                  </select>
+                  <button 
+                    className="editor-btn add-btn"
+                    onClick={() => {
+                      const sel = document.getElementById('note-pitch-select');
+                      if (sel) {
+                        const m = parseInt(sel.value);
+                        addCustomNote(m, midiToNoteName(m));
+                      }
+                    }}
+                  >
+                    ➕ Add Note
+                  </button>
+                </div>
+              </div>
+
+              {selectedLane && (
+                <div className="editor-row selected-actions">
+                  <span className="editor-note-tag">Selected: {selectedLane.note}</span>
+                  <div className="btn-group">
+                    <button 
+                      className="editor-btn arrow-btn"
+                      onClick={() => moveCustomNote(selectedLane.id, -1)}
+                    >
+                      ⬅️ Move Left
+                    </button>
+                    <button 
+                      className="editor-btn arrow-btn"
+                      onClick={() => moveCustomNote(selectedLane.id, 1)}
+                    >
+                      ➡️ Move Right
+                    </button>
+                    <button 
+                      className="editor-btn delete-btn"
+                      onClick={() => {
+                        removeCustomNote(selectedLane.id);
+                        setSelectedNoteId(null);
+                      }}
+                    >
+                      🗑️ Delete
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

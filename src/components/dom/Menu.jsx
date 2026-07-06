@@ -18,6 +18,9 @@ export default function Menu() {
   const lanes = useTunerStore(s => s.getActiveLanes());
   const [loadingSongId, setLoadingSongId] = useState(null);
 
+  const scrollSpeed = useGameStore(s => s.scrollSpeed || 10);
+  const setScrollSpeed = useGameStore(s => s.actions.setScrollSpeed);
+
   // --- Parse and Start a MIDI Song ---
   const handlePlaySong = async (song) => {
     try {
@@ -73,6 +76,21 @@ export default function Menu() {
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="menu-section speed-difficulty-section">
+        <h3>⚡ Game Speed (Difficulty)</h3>
+        <select 
+          value={scrollSpeed} 
+          onChange={e => setScrollSpeed(parseInt(e.target.value))}
+          className="menu-speed-select"
+        >
+          <option value={4}>🐢 Practice (4)</option>
+          <option value={6}>🐢 Slow (6)</option>
+          <option value={10}>🧑‍✈️ Normal (10)</option>
+          <option value={15}>⚡ Fast (15)</option>
+          <option value={20}>🔥 Extreme (20)</option>
+        </select>
       </div>
 
       <div className="menu-grid">

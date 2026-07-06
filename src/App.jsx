@@ -21,7 +21,10 @@ export default function App() {
   const setCurrentPitch = useGameStore(s => s.actions.setCurrentPitch);
 
   // Global Listeners
-  usePitchDetector((freq) => setCurrentPitch(freq));
+  usePitchDetector((freq, activeFreqs) => {
+    setCurrentPitch(freq);
+    useGameStore.setState({ activeFreqs: activeFreqs || [] });
+  });
 
   return (
     <div className="app-container">
@@ -40,11 +43,64 @@ export default function App() {
         {gameState === 'tuning' && <Tuner />}
         {gameState === 'playing' && <HUD />}
         {gameState === 'summary' && (
-             <div className="menu-overlay">
-               <h1>Song Complete!</h1>
-               <h2>Score: {useGameStore.getState().score}</h2>
-               <button onClick={() => useGameStore.getState().actions.setGameState('menu')}>Back</button>
-             </div>
+          <div className="summary-overlay-neon">
+            {/* Happiness Confetti */}
+            <div className="confetti-container">
+              {Array.from({ length: 40 }).map((_, i) => (
+                <div 
+                  key={i} 
+                  className="confetti-piece" 
+                  style={{
+                    left: `${Math.random() * 100}%`,
+                    backgroundColor: ['#ff4757', '#54a0ff', '#2ed573', '#ffa502', '#ff6b81', '#1dd1a1'][i % 6],
+                    animationDelay: `${Math.random() * 2}s`,
+                    animationDuration: `${1.2 + Math.random() * 1.5}s`
+                  }} 
+                />
+              ))}
+            </div>
+
+            <div className="results-card">
+              <span className="results-title-glow">🎉 SONG COMPLETE!</span>
+              
+              {/* Star Rating based on Score */}
+              <div className="stars-container">
+                {Array.from({ length: 3 }).map((_, i) => {
+                  const score = useGameStore.getState().score;
+                  const stars = score >= 8000 ? 3 : score >= 4000 ? 2 : 1;
+                  return (
+                    <span 
+                      key={i} 
+                      className={`star-neon ${i < stars ? 'active' : 'inactive'}`}
+                      style={{ animationDelay: `${0.2 + i * 0.25}s` }}
+                    >
+                      ⭐
+                    </span>
+                  );
+                })}
+              </div>
+
+              <div className="results-score-box">
+                <span className="results-score-label">FINAL SCORE</span>
+                <span className="results-score-value">{useGameStore.getState().score.toLocaleString()}</span>
+              </div>
+
+              <div className="results-buttons-row">
+                <button 
+                  className="results-btn primary"
+                  onClick={() => useGameStore.getState().actions.replaySong()}
+                >
+                  🔄 Replay
+                </button>
+                <button 
+                  className="results-btn"
+                  onClick={() => useGameStore.getState().actions.setGameState('menu')}
+                >
+                  🎵 Select Song
+                </button>
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </div>

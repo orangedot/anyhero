@@ -22,6 +22,9 @@ const useGameStore = create((set) => ({
   playedMidi: null,
   scrollSpeed: 10, // Visual speed multiplier
   lastHit: null, // { laneIndex, accuracy, id, time }
+  activeFreqs: [], // Array of detected frequencies
+  playedMidis: [], // Array of active midi notes
+  decibelThreshold: -55, // Sensitivity threshold in dB (e.g. -75 to -30)
 
   actions: {
     setGameState: (state) => set({ gameState: state }),
@@ -39,11 +42,39 @@ const useGameStore = create((set) => ({
         isPlaying: true,
         hitNotes: new Set(),
         playedMidi: null,
-        lastHit: null
+        lastHit: null,
+        activeFreqs: [],
+        playedMidis: []
       });
     },
 
-    stopGame: () => set({ isPlaying: false, gameState: 'menu', currentSong: null, currentSongUrl: null, playedMidi: null, lastHit: null }),
+    stopGame: () => set({ 
+      isPlaying: false, 
+      gameState: 'menu', 
+      currentSong: null, 
+      currentSongUrl: null, 
+      playedMidi: null, 
+      lastHit: null,
+      activeFreqs: [],
+      playedMidis: []
+    }),
+
+    replaySong: () => set((state) => {
+      if (!state.currentSong) return {};
+      return {
+        gameState: 'playing',
+        score: 0,
+        combo: 0,
+        health: 100,
+        songTime: -2,
+        isPlaying: true,
+        hitNotes: new Set(),
+        playedMidi: null,
+        lastHit: null,
+        activeFreqs: [],
+        playedMidis: []
+      };
+    }),
 
     updateTime: (delta) => set((state) => {
         if (!state.isPlaying) return {};

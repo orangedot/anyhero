@@ -143,28 +143,6 @@ export default function HUD() {
           {combo}x COMBO!
         </div>
       )}
-
-      {/* Bottom Tine Dashboard Panel */}
-      <div className="hud-bottom-tines-bar">
-        {lanes.map((lane, i) => {
-          const isActive = playedMidi === lane.midi;
-          const laneColor = LANE_COLORS[i % LANE_COLORS.length];
-          return (
-            <div 
-              key={lane.id + i} 
-              className={`hud-tine-circle ${isActive ? 'active' : ''}`}
-              style={{ 
-                borderColor: isActive ? laneColor : '#3e3d48',
-                color: isActive ? '#ffffff' : '#8f8e9c',
-                backgroundColor: isActive ? laneColor : 'rgba(15, 12, 28, 0.75)',
-                boxShadow: isActive ? `0 0 18px ${laneColor}, inset 0 0 10px rgba(255,255,255,0.2)` : 'none'
-              }}
-            >
-              {lane.note}
-            </div>
-          );
-        })}
-      </div>
     </div>
   );
 }

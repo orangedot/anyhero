@@ -110,9 +110,9 @@ function HitParticleBurst({ color }) {
 }
 
 export function Lane({ noteName, midi, index, position }) {
-  const playedMidi = useGameStore(s => s.playedMidi);
+  const playedMidis = useGameStore(s => s.playedMidis || []);
   const lastHit = useGameStore(s => s.lastHit);
-  const isActive = playedMidi === midi;
+  const isActive = playedMidis.includes(midi);
 
   const [bursts, setBursts] = useState([]);
   const laneColor = LANE_COLORS[index % LANE_COLORS.length];
@@ -148,6 +148,37 @@ export function Lane({ noteName, midi, index, position }) {
       {bursts.map(b => (
         <HitParticleBurst key={b.id} color={laneColor} />
       ))}
+
+      {/* 3D Key Circle Pad flat on the lane floor */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0.8]}>
+        <circleGeometry args={[0.42, 32]} />
+        <meshBasicMaterial 
+          color={isActive ? laneColor : "#0b0914"} 
+          transparent
+          opacity={0.9}
+        />
+      </mesh>
+
+      {/* Outer Ring Outline */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.014, 0.8]}>
+        <ringGeometry args={[0.40, 0.42, 32]} />
+        <meshBasicMaterial 
+          color={isActive ? "#ffffff" : "#3e3d48"} 
+        />
+      </mesh>
+
+      {/* Note Name Text */}
+      <Text 
+        position={[0, 0.016, 0.8]} 
+        rotation={[-Math.PI / 2, 0, 0]} 
+        fontSize={0.24} 
+        color={isActive ? "#ffffff" : "#8f8e9c"} 
+        anchorX="center" 
+        anchorY="middle"
+        fontWeight="bold"
+      >
+        {noteName}
+      </Text>
     </group>
   );
 }
