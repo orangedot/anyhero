@@ -51,7 +51,7 @@ export default function Tuner() {
   useEffect(() => {
     const timer = setInterval(() => {
       const now = Date.now();
-      setWaterfallBlocks(prev => prev.filter(b => now - b.time < 2000));
+      setWaterfallBlocks(prev => prev.filter(b => now - b.time < 2500));
     }, 1000);
     return () => clearInterval(timer);
   }, []);
@@ -107,7 +107,7 @@ export default function Tuner() {
           setAutoMidi(null);
           setCents(0);
           timeoutRef.current = null;
-        }, 1200); // Hold pitch values stable for 1.2s before clearing
+        }, 2000); // Hold pitch values stable for 2.0s before clearing
       }
     }
   }, [currentPitch, selectedMidi, lanes]);
@@ -185,21 +185,18 @@ export default function Tuner() {
             <span className="noise-value">{decibelThreshold} dB</span>
           </div>
           
-          <div className="scale-swiper">
-            <button className="swiper-arrow" onClick={selectPrevScale}>◀</button>
-            <div className="swiper-track">
-              <span className="swiper-card side prev" onClick={selectPrevScale}>
-                {SCALES[prevScaleId]?.label}
-              </span>
-              <span className="swiper-card active">
-                {SCALES[currentScaleId]?.label}
-              </span>
-              <span className="swiper-card side next" onClick={selectNextScale}>
-                {SCALES[nextScaleId]?.label}
-              </span>
-            </div>
-            <button className="swiper-arrow" onClick={selectNextScale}>▶</button>
-          </div>
+          <select 
+            value={currentScaleId} 
+            onChange={e => {
+              setScale(e.target.value);
+              setSelectedNoteId(null);
+            }}
+            className="cartoon-mini-select scale-selector-dropdown"
+          >
+            {Object.entries(SCALES).map(([id, scale]) => (
+              <option key={id} value={id}>{scale.label}</option>
+            ))}
+          </select>
 
           <button className="cartoon-btn" onClick={() => setGameState('menu')}>Done</button>
         </div>
@@ -209,53 +206,66 @@ export default function Tuner() {
         {/* Main Column: The Smart Kalimba Instrument (Tuner + Board) */}
         <div className="tuner-main-device-column">
           <div className="kalimba-board-cartoon-unified">
-            {/* Integrated LED Tuner Screen */}
-            <div className="led-tuner-container-integrated">
-              <div className="led-tuner-labels">
-                <span className="label-side">-50</span>
-                <span className="label-center">0</span>
-                <span className="label-side">+50</span>
-              </div>
-              <div className="led-tuner-bars">
-                {Array.from({ length: 21 }).map((_, i) => {
-                  let colorClass = 'green';
-                  if (i <= 2 || i >= 18) colorClass = 'red';
-                  else if ((i >= 3 && i <= 6) || (i >= 14 && i <= 17)) colorClass = 'orange';
-                  
-                  if (i === 10) colorClass += ' center-bar';
-                  
-                  const activeBarIndex = detectedFreq > 0 ? Math.max(0, Math.min(20, Math.round(cents / 5) + 10)) : -1;
-                  const isActive = activeBarIndex === i;
-                  return (
-                    <div 
-                      key={i} 
-                      className={`led-bar ${colorClass} ${isActive ? 'active' : ''}`}
-                    />
-                  );
-                })}
-              </div>
-              <div className="led-tuner-status">
-                {detectedFreq > 0 ? (
-                  <div className={`readout-container ${tuningStatus}`}>
-                    <div className="readout-row-top">
-                      <span className="note-display">{targetNoteName}</span>
-                      <span className="hz-display">{detectedFreq.toFixed(1)} Hz</span>
-                      <span className="cents-display">({cents > 0 ? '+' : ''}{cents.toFixed(0)}¢)</span>
+            {/* Tuner Screen & Floating Sidebar Row */}
+            <div className="tuner-screen-section-row">
+              {/* Integrated LED Tuner Screen */}
+              <div className="led-tuner-container-integrated">
+                <div className="led-tuner-labels">
+                  <span className="label-side">-50</span>
+                  <span className="label-center">0</span>
+                  <span className="label-side">+50</span>
+                </div>
+                <div className="led-tuner-bars">
+                  {Array.from({ length: 21 }).map((_, i) => {
+                    let colorClass = 'green';
+                    if (i <= 2 || i >= 18) colorClass = 'red';
+                    else if ((i >= 3 && i <= 6) || (i >= 14 && i <= 17)) colorClass = 'orange';
+                    
+                    if (i === 10) colorClass += ' center-bar';
+                    
+                    const activeBarIndex = detectedFreq > 0 ? Math.max(0, Math.min(20, Math.round(cents / 5) + 10)) : -1;
+                    const isActive = activeBarIndex === i;
+                    return (
+                      <div 
+                        key={i} 
+                        className={`led-bar ${colorClass} ${isActive ? 'active' : ''}`}
+                      />
+                    );
+                  })}
+                </div>
+                <div className="led-tuner-status">
+                  {detectedFreq > 0 ? (
+                    <div className={`readout-container ${tuningStatus}`}>
+                      <div className="readout-row-top">
+                        <span className="note-display">{targetNoteName}</span>
+                        <span className="hz-display">{detectedFreq.toFixed(1)} Hz</span>
+                        <span className="cents-display">({cents > 0 ? '+' : ''}{cents.toFixed(0)}¢)</span>
+                      </div>
                     </div>
-                    <div className="readout-row-bottom">
-                      <span className={`guidance-badge ${guidance.className}`}>{guidance.text}</span>
-                      {selectedLane && (
-                        <button className="save-btn-neon" onClick={handleSave}>SAVE OFFSET</button>
-                      )}
+                  ) : (
+                    <div className="waiting-container">
+                      <p className="led-status-text waiting">WAITING</p>
+                      <p className="status-placeholder">Play a note to begin tuning...</p>
                     </div>
-                  </div>
-                ) : (
-                  <div className="waiting-container">
-                    <p className="led-status-text waiting">WAITING</p>
-                    <p className="status-placeholder">Play a note to begin tuning...</p>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
+
+              {/* Floating Side Panel for Calibration instructions and buttons */}
+              {(detectedFreq > 0 || selectedLane) && (
+                <div className="tuner-guidance-side-panel">
+                  {detectedFreq > 0 && (
+                    <div className={`guidance-badge-neon ${guidance.className}`}>
+                      {guidance.text}
+                    </div>
+                  )}
+                  {selectedLane && (
+                    <button className="save-btn-neon" onClick={handleSave}>
+                      SAVE OFFSET
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Kalimba Tines Row */}
