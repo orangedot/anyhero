@@ -7,12 +7,16 @@ import { freqToMidi } from '../utils/math';
 const PERFECT_WINDOW = 0.08; // 80ms
 const GOOD_WINDOW = 0.15;    // 150ms
 
-export function useGameLoop(currentPitch) {
+export function useGameLoop() {
+  const currentPitch = useGameStore((s) => s.currentPitch);
   const { gameState, currentSong, songTime, actions } = useGameStore();
   const lanes = useTunerStore((s) => s.getActiveLanes());
   
   useFrame((state, delta) => {
     if (gameState !== 'playing') return;
+
+    // Clip large frame jumps (e.g. from tab backgrounding suspends)
+    if (delta > 0.1) return;
 
     // 1. Advance Time
     actions.updateTime(delta);
@@ -20,6 +24,7 @@ export function useGameLoop(currentPitch) {
     // 2. Hit Detection Logic
     if (currentPitch && currentPitch > 50) {
       const detectedMidi = freqToMidi(currentPitch);
+      useGameStore.setState({ playedMidi: detectedMidi });
       
       // Find possible lanes matching this pitch
       // We look for ANY lane that matches the note, because standard scales repeat notes (e.g. A4)
@@ -47,6 +52,8 @@ export function useGameLoop(currentPitch) {
           }
         }
       }
+    } else {
+      useGameStore.setState({ playedMidi: null });
     }
     
     // 3. Miss Detection (Cleanup)

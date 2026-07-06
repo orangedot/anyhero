@@ -25,6 +25,8 @@ export function usePitchDetector(onPitchDetected, noiseThreshold = 0.005) {
   }, [noiseThreshold]);
 
   useEffect(() => {
+    let active = true;
+
     async function startMic() {
       try {
         const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -37,6 +39,11 @@ export function usePitchDetector(onPitchDetected, noiseThreshold = 0.005) {
             autoGainControl: false 
           } 
         });
+        if (!active) {
+          stream.getTracks().forEach(t => t.stop());
+          audioContextRef.current.close();
+          return;
+        }
         streamRef.current = stream;
 
         const analyser = audioContextRef.current.createAnalyser();
@@ -54,6 +61,7 @@ export function usePitchDetector(onPitchDetected, noiseThreshold = 0.005) {
         );
 
         function modelLoaded() {
+          if (!active) return;
           console.log('Model Loaded');
           setStatus('ready');
           pitchRef.current = pitch;
@@ -62,7 +70,7 @@ export function usePitchDetector(onPitchDetected, noiseThreshold = 0.005) {
         }
       } catch (err) {
         console.error(err);
-        setStatus('error');
+        if (active) setStatus('error');
       }
     }
 
@@ -100,8 +108,34 @@ export function usePitchDetector(onPitchDetected, noiseThreshold = 0.005) {
 
     startMic();
 
+    // Visibility handlers to prevent freezing on backgrounding
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        isRunning.current = false;
+        if (audioContextRef.current && audioContextRef.current.state === 'running') {
+          audioContextRef.current.suspend();
+        }
+      } else if (document.visibilityState === 'visible') {
+        if (audioContextRef.current && audioContextRef.current.state === 'suspended') {
+          audioContextRef.current.resume().then(() => {
+            if (pitchRef.current && !isRunning.current) {
+              isRunning.current = true;
+              loop();
+            }
+          });
+        } else if (pitchRef.current && !isRunning.current) {
+          isRunning.current = true;
+          loop();
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+
     return () => {
+      active = false;
       isRunning.current = false;
+      document.removeEventListener('visibilitychange', handleVisibility);
       if (streamRef.current) streamRef.current.getTracks().forEach(t => t.stop());
       if (audioContextRef.current) audioContextRef.current.close();
     };

@@ -9,16 +9,16 @@ import { usePitchDetector } from './hooks/usePitchDetector';
 import { useGameLoop } from './hooks/useGameLoop';
 
 // 1. Move this OUTSIDE the App function
-function GameController({ currentPitch }) {
+function GameController() {
   // This hook uses useFrame internally. 
   // Because GameController is rendered inside <Canvas>, this will now work.
-  useGameLoop(currentPitch); 
+  useGameLoop(); 
   return null; 
 }
 
 export default function App() {
   const gameState = useGameStore(s => s.gameState);
-  const [currentPitch, setCurrentPitch] = useState(0);
+  const setCurrentPitch = useGameStore(s => s.actions.setCurrentPitch);
 
   // Global Listeners
   usePitchDetector((freq) => setCurrentPitch(freq));
@@ -29,7 +29,7 @@ export default function App() {
       <div className="canvas-layer">
         <Canvas camera={{ position: [0, 8, 10], fov: 50 }}>
           {/* MOVE THE LOOP HERE via a small controller component */}
-          <GameController currentPitch={currentPitch} />
+          <GameController />
           <Scene />
         </Canvas>
       </div>

@@ -8,20 +8,26 @@ const useGameStore = create((set) => ({
   combo: 0,
   maxCombo: 0,
   health: 100,
+  currentPitch: 0,
   
   // Music State
   currentSong: null, // { notes: [], duration: 0 }
+  currentSongUrl: null,
   songTime: 0,
   isPlaying: false,
   midiSpeed: 1.0,
   
   // Hit Registration (to prevent double hits)
   hitNotes: new Set(), // Store UUIDs of hit notes
+  playedMidi: null,
+  scrollSpeed: 10, // Visual speed multiplier
+  lastHit: null, // { laneIndex, accuracy, id, time }
 
   actions: {
     setGameState: (state) => set({ gameState: state }),
+    setCurrentPitch: (pitch) => set({ currentPitch: pitch }),
     
-    startGame: (songData) => {
+    startGame: (songData, songUrl = null) => {
       set({ 
         gameState: 'playing', 
         score: 0, 
@@ -29,12 +35,15 @@ const useGameStore = create((set) => ({
         health: 100, 
         songTime: -2, // 2 second countdown
         currentSong: songData,
+        currentSongUrl: songUrl,
         isPlaying: true,
-        hitNotes: new Set()
+        hitNotes: new Set(),
+        playedMidi: null,
+        lastHit: null
       });
     },
 
-    stopGame: () => set({ isPlaying: false, gameState: 'menu', currentSong: null }),
+    stopGame: () => set({ isPlaying: false, gameState: 'menu', currentSong: null, currentSongUrl: null, playedMidi: null, lastHit: null }),
 
     updateTime: (delta) => set((state) => {
         if (!state.isPlaying) return {};
@@ -56,12 +65,16 @@ const useGameStore = create((set) => ({
       const newHits = new Set(state.hitNotes);
       newHits.add(noteId);
 
+      const note = state.currentSong?.notes.find(n => n.id === noteId);
+      const laneIndex = note ? note.laneIndex : 0;
+
       return {
         score: state.score + (points * Math.min(newCombo, 10)), // 10x max multiplier
         combo: newCombo,
         maxCombo: Math.max(state.maxCombo, newCombo),
         health: Math.min(100, state.health + 5),
-        hitNotes: newHits
+        hitNotes: newHits,
+        lastHit: { laneIndex, accuracy, id: noteId, time: Date.now() }
       };
     }),
 
@@ -70,7 +83,8 @@ const useGameStore = create((set) => ({
       health: Math.max(0, state.health - 10)
     })),
     
-    setMidiSpeed: (speed) => set({ midiSpeed: speed })
+    setMidiSpeed: (speed) => set({ midiSpeed: speed }),
+    setScrollSpeed: (speed) => set({ scrollSpeed: speed })
   }
 }));
 

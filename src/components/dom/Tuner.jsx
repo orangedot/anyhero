@@ -1,12 +1,26 @@
 import React, { useState, useRef, useEffect } from 'react';
 import useTunerStore from '../../store/tunerStore';
 import useGameStore from '../../store/gameStore';
-import { usePitchDetector } from '../../hooks/usePitchDetector';
 import { midiToFreq, freqToMidi, getCentsDiff, midiToNoteName } from '../../utils/math';
 import { SCALES } from '../../utils/scales';
 
+const NOTE_COLORS = [
+  '#ff4757', // Red
+  '#54a0ff', // Blue
+  '#2ed573', // Green
+  '#ffa502', // Orange
+  '#9b59b6', // Purple
+  '#ff6b81', // Pink
+  '#1dd1a1'  // Teal
+];
+
+const getNoteColor = (midi) => {
+  return NOTE_COLORS[midi % NOTE_COLORS.length];
+};
+
 export default function Tuner() {
   const setGameState = useGameStore(s => s.actions.setGameState);
+  const currentPitch = useGameStore(s => s.currentPitch);
   const { 
     setScale, 
     setCalibration, 
@@ -25,6 +39,7 @@ export default function Tuner() {
   const [autoMidi, setAutoMidi] = useState(null);
   const [cents, setCents] = useState(0);
   const [noiseThreshold, setNoiseThreshold] = useState(0.005);
+  const [lastNotes, setLastNotes] = useState([]);
 
   const timeoutRef = useRef(null);
 
@@ -32,7 +47,8 @@ export default function Tuner() {
   const selectedLane = lanes.find(l => l.id === selectedNoteId);
   const selectedMidi = selectedLane ? selectedLane.midi : null;
 
-  usePitchDetector((freq) => {
+  useEffect(() => {
+    const freq = currentPitch;
     if (freq && freq >= 30) {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
@@ -41,6 +57,12 @@ export default function Tuner() {
       setDetectedFreq(freq);
       const nearestMidi = freqToMidi(freq);
       setAutoMidi(nearestMidi);
+
+      setLastNotes(prev => {
+        if (prev.length > 0 && prev[0].midi === nearestMidi) return prev;
+        const newEntry = { id: Date.now(), name: midiToNoteName(nearestMidi), midi: nearestMidi };
+        return [newEntry, ...prev].slice(0, 6);
+      });
 
       const targetMidi = selectedMidi || nearestMidi;
       if (targetMidi) {
@@ -57,7 +79,7 @@ export default function Tuner() {
         }, 1200); // Hold pitch values stable for 1.2s before clearing
       }
     }
-  }, noiseThreshold);
+  }, [currentPitch, selectedMidi]);
 
   useEffect(() => {
     return () => {
@@ -152,9 +174,9 @@ export default function Tuner() {
         </div>
       </div>
 
-      <div className="tuner-split-body">
-        {/* Left Side: Visual Kalimba Board */}
-        <div className="tuner-left-panel">
+      <div className="tuner-dojo-board">
+        {/* Left Column: Visual Kalimba Board & Notes History */}
+        <div className="tuner-left-column">
           <div className="kalimba-board">
             <div className="kalimba-board-cartoon">
               {lanes.length > 0 ? (
@@ -191,33 +213,77 @@ export default function Tuner() {
               )}
             </div>
           </div>
+
+          {/* Rolling Note History */}
+          <div className="played-notes-history">
+            <span className="history-label">Last Played</span>
+            <div className="history-list">
+              {lastNotes.length > 0 ? (
+                lastNotes.map(n => (
+                  <span 
+                    key={n.id} 
+                    className="history-note-badge"
+                    style={{ backgroundColor: getNoteColor(n.midi) }}
+                  >
+                    {n.name}
+                  </span>
+                ))
+              ) : (
+                <span className="history-placeholder">Waiting for notes...</span>
+              )}
+            </div>
+          </div>
         </div>
 
-        {/* Right Side: Needle, Readout & Custom Editor */}
-        <div className="tuner-right-panel">
+        {/* Right Column: Needle, Readout & Custom Editor */}
+        <div className="tuner-right-column">
           <div className="tuner-control-panel-wrapper">
-            <div className="needle-area">
-              <div className={`needle-wrapper ${detectedFreq > 0 ? tuningStatus : ''}`}>
-                <div className="needle" style={{ transform: `rotate(${Math.max(-50, Math.min(50, cents))}deg)` }} />
-                <div className="center-line" />
+            <div className="led-tuner-container">
+              <div className="led-tuner-labels">
+                <span className="label-side">-50</span>
+                <span className="label-center">0</span>
+                <span className="label-side">+50</span>
               </div>
-              {detectedFreq > 0 ? (
-                <div className={`readout-container ${tuningStatus}`}>
-                  <div className="note-display">{targetNoteName}</div>
-                  <div className="readout">{detectedFreq.toFixed(1)} Hz ({cents > 0 ? '+' : ''}{cents.toFixed(0)}¢)</div>
-                  <div className={`guidance-badge ${guidance.className}`}>{guidance.text}</div>
-                  {selectedLane ? (
-                    <div className="calibration-controls">
-                      <span className="calib-label">Calibrating selected Tine ({selectedLane.note})</span>
-                      <button className="save-btn" onClick={handleSave}>SAVE OFFSET</button>
-                    </div>
-                  ) : (
-                    <div className="calib-label">Auto-detecting pitch (Click a tine on the Kalimba to save calibration offset)</div>
-                  )}
-                </div>
-              ) : (
-                <p className="status-placeholder">Play a note to begin tuning...</p>
-              )}
+              <div className="led-tuner-bars">
+                {Array.from({ length: 21 }).map((_, i) => {
+                  let colorClass = 'green';
+                  if (i <= 2 || i >= 18) colorClass = 'red';
+                  else if ((i >= 3 && i <= 6) || (i >= 14 && i <= 17)) colorClass = 'orange';
+                  
+                  if (i === 10) colorClass += ' center-bar';
+                  
+                  const activeBarIndex = detectedFreq > 0 ? Math.max(0, Math.min(20, Math.round(cents / 5) + 10)) : -1;
+                  const isActive = activeBarIndex === i;
+                  return (
+                    <div 
+                      key={i} 
+                      className={`led-bar ${colorClass} ${isActive ? 'active' : ''}`}
+                    />
+                  );
+                })}
+              </div>
+              <div className="led-tuner-status">
+                {detectedFreq > 0 ? (
+                  <div className={`readout-container ${tuningStatus}`}>
+                    <div className="note-display">{targetNoteName}</div>
+                    <div className="readout">{detectedFreq.toFixed(1)} Hz ({cents > 0 ? '+' : ''}{cents.toFixed(0)}¢)</div>
+                    <div className={`guidance-badge ${guidance.className}`}>{guidance.text}</div>
+                    {selectedLane ? (
+                      <div className="calibration-controls">
+                        <span className="calib-label">Calibrating selected Tine ({selectedLane.note})</span>
+                        <button className="save-btn" onClick={handleSave}>SAVE OFFSET</button>
+                      </div>
+                    ) : (
+                      <div className="calib-label">Auto-detecting pitch (Click a tine on the Kalimba to save calibration offset)</div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="waiting-container">
+                    <p className="led-status-text waiting">WAITING</p>
+                    <p className="status-placeholder">Play a note to begin tuning...</p>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Custom Scale Editor Toolbar */}

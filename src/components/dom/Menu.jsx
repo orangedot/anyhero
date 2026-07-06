@@ -1,12 +1,37 @@
-import React from 'react';
+import React, { useState } from 'react';
 import useGameStore from '../../store/gameStore';
 import useTunerStore from '../../store/tunerStore';
+import { loadMidiSong } from '../../utils/midiLoader';
 import { v4 as uuidv4 } from 'uuid';
+
+const SONGS = [
+  { id: 'frere', label: '🔔 Frère Jacques (Easy)', url: '/frere_jaques_kalimba.mid' },
+  { id: 'tetris', label: '🧱 Tetris Theme (Medium)', url: '/tetris_kalimba.mid' },
+  { id: 'animal', label: '🍃 Animal Crossing (Medium)', url: '/animal_crossing_kalimba.mid' },
+  { id: 'jurassic', label: '🦖 Jurassic Park (Double Tine)', url: '/jurassic_park_kalimba_double.mid' },
+  { id: 'bohemian', label: '👑 Bohemian Rhapsody (Hard)', url: '/Queen - Bohemian Rhapsody.mid' }
+];
 
 export default function Menu() {
   const setGameState = useGameStore(s => s.actions.setGameState);
   const startGame = useGameStore(s => s.actions.startGame);
   const lanes = useTunerStore(s => s.getActiveLanes());
+  const [loadingSongId, setLoadingSongId] = useState(null);
+
+  // --- Parse and Start a MIDI Song ---
+  const handlePlaySong = async (song) => {
+    try {
+      setLoadingSongId(song.id);
+      const songData = await loadMidiSong(song.url, lanes);
+      startGame(songData, song.url);
+    } catch (err) {
+      console.error("Failed to load MIDI:", err);
+      alert("Error loading MIDI file. Playing random jam instead.");
+      playRandom();
+    } finally {
+      setLoadingSongId(null);
+    }
+  };
 
   // --- Random Song Generator ---
   const playRandom = () => {
@@ -15,7 +40,6 @@ export default function Menu() {
     const count = 50; // 50 notes
     
     for (let i = 0; i < count; i++) {
-      // Pick random lane
       const lane = lanes[Math.floor(Math.random() * lanes.length)];
       notes.push({
         id: uuidv4(),
@@ -25,24 +49,43 @@ export default function Menu() {
         duration: 0.5,
         color: `hsl(${Math.random() * 360}, 80%, 60%)`
       });
-      // Increment time (rhythmic)
       time += Math.random() > 0.7 ? 0.5 : 0.25; 
     }
     
-    startGame({ notes, duration: time + 2 });
+    startGame({ notes, duration: time + 2 }, 'random');
   };
 
   return (
     <div className="menu-overlay">
       <h1>KALIMBA HERO 2026</h1>
-      <div className="menu-grid">
-        <button onClick={() => setGameState('tuning')}>🛠 Tuning / Setup</button>
-        <button className="primary" onClick={playRandom}>🎲 Random Jam (Instant)</button>
-        <button onClick={() => alert("Drag MIDI file logic here")}>📂 Load MIDI</button>
+      
+      <div className="menu-section">
+        <h3>🎵 Select a Song to Play</h3>
+        <div className="song-list-grid">
+          {SONGS.map(song => (
+            <button 
+              key={song.id} 
+              className="song-select-btn"
+              disabled={loadingSongId !== null}
+              onClick={() => handlePlaySong(song)}
+            >
+              {loadingSongId === song.id ? 'Loading...' : song.label}
+            </button>
+          ))}
+        </div>
       </div>
+
+      <div className="menu-grid">
+        <button onClick={() => setGameState('tuning')}>🛠 Setup & Tuning Dojo</button>
+        <button className="primary" onClick={playRandom}>🎲 Random Jam (Instant)</button>
+      </div>
+
       <div className="footer">
-        Active Scale: {useTunerStore(s => s.currentScaleId)}
+        Active Scale: {useTunerStore(s => SCALES[s.currentScaleId]?.label || s.currentScaleId)}
       </div>
     </div>
   );
 }
+
+// Simple fallback so SCALES variable doesn't fail
+import { SCALES } from '../../utils/scales';
