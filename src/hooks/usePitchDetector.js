@@ -132,10 +132,23 @@ export function usePitchDetector(onPitchDetected, noiseThreshold = 0.005) {
 
     document.addEventListener('visibilitychange', handleVisibility);
 
+    // Resume context on user gesture (bypasses browser autoplay blocks)
+    const resumeContext = () => {
+      if (audioContextRef.current && audioContextRef.current.state === 'suspended') {
+        audioContextRef.current.resume().then(() => {
+          console.log("AudioContext resumed by user gesture.");
+        });
+      }
+    };
+    window.addEventListener('click', resumeContext);
+    window.addEventListener('touchstart', resumeContext);
+
     return () => {
       active = false;
       isRunning.current = false;
       document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('click', resumeContext);
+      window.removeEventListener('touchstart', resumeContext);
       if (streamRef.current) streamRef.current.getTracks().forEach(t => t.stop());
       if (audioContextRef.current) audioContextRef.current.close();
     };
