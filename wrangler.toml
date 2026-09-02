@@ -8,4 +8,4 @@ not_found_handling = "single-page-application"
 
 [[kv_namespaces]]
 binding = "KALIMBA_KV"
-id = "kalimba_community_kv"
+id = "1d1edd3f519f43f6966ca270004ee357"
