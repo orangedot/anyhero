@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { SCALES } from '../utils/scales';
 
+export { SCALES };
+
 const useTunerStore = create(
   persist(
     (set, get) => ({

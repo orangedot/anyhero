@@ -1,8 +1,13 @@
 import React, { useState } from 'react';
 import useGameStore from '../../store/gameStore';
-import useTunerStore from '../../store/tunerStore';
+import useTunerStore, { SCALES } from '../../store/tunerStore';
 import { loadMidiSong } from '../../utils/midiLoader';
 import { v4 as uuidv4 } from 'uuid';
+import { usePlayerStore } from '../../store/playerStore';
+import { getAvatarSvg } from '../../utils/avatarUtils';
+import PlayerBoard from './PlayerBoard';
+import SongLibrary from './SongLibrary';
+import AvatarCreator from './AvatarCreator';
 
 const SONGS = [
   { id: 'frere', label: '🔔 Frère Jacques (Easy)', url: '/frere_jaques_kalimba.mid' },
@@ -16,7 +21,12 @@ export default function Menu() {
   const setGameState = useGameStore(s => s.actions.setGameState);
   const startGame = useGameStore(s => s.actions.startGame);
   const lanes = useTunerStore(s => s.getActiveLanes());
+  const profile = usePlayerStore(s => s.profile);
+  
   const [loadingSongId, setLoadingSongId] = useState(null);
+  const [showPlayerBoard, setShowPlayerBoard] = useState(false);
+  const [showSongLibrary, setShowSongLibrary] = useState(false);
+  const [showAvatarCreator, setShowAvatarCreator] = useState(false);
 
   const scrollSpeed = useGameStore(s => s.scrollSpeed || 10);
   const setScrollSpeed = useGameStore(s => s.actions.setScrollSpeed);
@@ -60,10 +70,34 @@ export default function Menu() {
 
   return (
     <div className="menu-overlay">
-      <h1>KALIMBA HERO 2026</h1>
-      
+      <div className="menu-header-bar">
+        <h1>KALIMBA HERO 2026</h1>
+        
+        {/* User Mini Profile Button */}
+        <div className="user-profile-badge-btn" onClick={() => setShowPlayerBoard(true)}>
+          <div 
+            className="user-badge-svg"
+            dangerouslySetInnerHTML={{ __html: getAvatarSvg(profile.avatar, 36) }}
+          />
+          <span className="badge-name">{profile.name}</span>
+        </div>
+      </div>
+
+      {/* Community Action Buttons */}
+      <div className="community-action-banner">
+        <button className="comm-btn" onClick={() => setShowPlayerBoard(true)}>
+          🌐 Global Player Board
+        </button>
+        <button className="comm-btn" onClick={() => setShowSongLibrary(true)}>
+          🎵 Song Library & Archive.org
+        </button>
+        <button className="comm-btn" onClick={() => setShowAvatarCreator(true)}>
+          🎨 Avatar & Profile
+        </button>
+      </div>
+
       <div className="menu-section">
-        <h3>🎵 Select a Song to Play</h3>
+        <h3>🎵 Quick Song Selection</h3>
         <div className="song-list-grid">
           {SONGS.map(song => (
             <button 
@@ -75,6 +109,9 @@ export default function Menu() {
               {loadingSongId === song.id ? 'Loading...' : song.label}
             </button>
           ))}
+          <button className="song-select-btn more-songs-btn" onClick={() => setShowSongLibrary(true)}>
+            ✨ More Songs & Uploads...
+          </button>
         </div>
       </div>
 
@@ -101,9 +138,11 @@ export default function Menu() {
       <div className="footer">
         Active Scale: {useTunerStore(s => SCALES[s.currentScaleId]?.label || s.currentScaleId)}
       </div>
+
+      {/* Modal Overlays */}
+      {showPlayerBoard && <PlayerBoard onClose={() => setShowPlayerBoard(false)} />}
+      {showSongLibrary && <SongLibrary onClose={() => setShowSongLibrary(false)} />}
+      {showAvatarCreator && <AvatarCreator onClose={() => setShowAvatarCreator(false)} />}
     </div>
   );
 }
-
-// Simple fallback so SCALES variable doesn't fail
-import { SCALES } from '../../utils/scales';

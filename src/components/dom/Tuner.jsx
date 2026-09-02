@@ -185,18 +185,21 @@ export default function Tuner() {
             <span className="noise-value">{decibelThreshold} dB</span>
           </div>
           
-          <select 
-            value={currentScaleId} 
-            onChange={e => {
-              setScale(e.target.value);
-              setSelectedNoteId(null);
-            }}
-            className="cartoon-mini-select scale-selector-dropdown"
-          >
-            {Object.entries(SCALES).map(([id, scale]) => (
-              <option key={id} value={id}>{scale.label}</option>
-            ))}
-          </select>
+          <div className="scale-swiper">
+            <button className="swiper-arrow" onClick={selectPrevScale}>◀</button>
+            <div className="swiper-track">
+              <span className="swiper-card side prev" onClick={selectPrevScale}>
+                {SCALES[prevScaleId]?.label}
+              </span>
+              <span className="swiper-card active">
+                {SCALES[currentScaleId]?.label}
+              </span>
+              <span className="swiper-card side next" onClick={selectNextScale}>
+                {SCALES[nextScaleId]?.label}
+              </span>
+            </div>
+            <button className="swiper-arrow" onClick={selectNextScale}>▶</button>
+          </div>
 
           <button className="cartoon-btn" onClick={() => setGameState('menu')}>Done</button>
         </div>
@@ -237,7 +240,12 @@ export default function Tuner() {
                   {detectedFreq > 0 ? (
                     <div className={`readout-container ${tuningStatus}`}>
                       <div className="readout-row-top">
-                        <span className="note-display">{targetNoteName}</span>
+                        <span className="note-display">
+                          {targetNoteName}
+                          <span className={`guidance-arrow-inline ${guidance.className}`}>
+                            {guidance.text.includes('DOWN') ? ' ⬇️' : guidance.text.includes('UP') ? ' ⬆️' : ' ✅'}
+                          </span>
+                        </span>
                         <span className="hz-display">{detectedFreq.toFixed(1)} Hz</span>
                         <span className="cents-display">({cents > 0 ? '+' : ''}{cents.toFixed(0)}¢)</span>
                       </div>
@@ -245,34 +253,26 @@ export default function Tuner() {
                   ) : (
                     <div className="waiting-container">
                       <p className="led-status-text waiting">WAITING</p>
-                      <p className="status-placeholder">Play a note to begin tuning...</p>
                     </div>
                   )}
                 </div>
               </div>
 
-              {/* Floating Side Panel for Calibration instructions and buttons */}
-              {(detectedFreq > 0 || selectedLane) && (
-                <div className="tuner-guidance-side-panel">
-                  {detectedFreq > 0 && (
-                    <div className={`guidance-badge-neon ${guidance.className}`}>
-                      {guidance.text}
-                    </div>
-                  )}
-                  {selectedLane && (
-                    <button className="save-btn-neon" onClick={handleSave}>
-                      SAVE OFFSET
-                    </button>
-                  )}
-                </div>
+              {/* Compact Save Offset Button floating next to the screen box */}
+              {selectedLane && (
+                <button className="save-btn-neon compact-save-float" onClick={handleSave}>
+                  SAVE OFFSET
+                </button>
               )}
             </div>
 
             {/* Kalimba Tines Row */}
             {lanes.length > 0 ? (
               <div className="kalimba-tines-row">
-                {lanes.map(l => {
-                  const heightPct = minMidi === maxMidi ? 65 : 90 - ((l.midi - minMidi) / midiRange) * 45;
+                {lanes.map((l, i) => {
+                  const isTopRow = i % 2 === 1;
+                  const staggerOffsetPct = isTopRow ? -18 : 18;
+                  const heightPct = minMidi === maxMidi ? 65 : 72 - ((l.midi - minMidi) / midiRange) * 28 + staggerOffsetPct;
                   const isActive = selectedNoteId === l.id;
                   const isDetected = autoMidi === l.midi;
                   
