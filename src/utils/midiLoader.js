@@ -42,37 +42,61 @@ export function parseMidiArrayBuffer(arrayBuffer, lanes) {
   return { notes, duration: duration + 4 };
 }
 
+async function readValidMidiBuffer(response) {
+  if (!response || !response.ok) return null;
+  const contentType = (response.headers.get('content-type') || '').toLowerCase();
+  if (contentType.includes('text/html') || contentType.includes('application/json')) {
+    return null;
+  }
+  const buffer = await response.arrayBuffer();
+  if (!buffer || buffer.byteLength < 14) return null;
+  const bytes = new Uint8Array(buffer, 0, 4);
+  // Standard MIDI files start with ASCII "MThd" (0x4D 0x54 0x68 0x64) or RIFF RMID ("RIFF")
+  const isMThd = bytes[0] === 0x4d && bytes[1] === 0x54 && bytes[2] === 0x68 && bytes[3] === 0x64;
+  const isRiff = bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
+  return isMThd || isRiff ? buffer : null;
+}
+
 export async function loadMidiSong(url, lanes) {
-  let response;
+  let arrayBuffer = null;
 
   // 1. If it's a local static file (starts with '/' or relative), fetch directly
   if (url.startsWith('/') || url.startsWith('./') || !url.startsWith('http')) {
-    response = await fetch(url);
-    if (!response.ok) throw new Error(`Local fetch failed: HTTP ${response.status}`);
+    const response = await fetch(url);
+    arrayBuffer = await readValidMidiBuffer(response);
+    if (!arrayBuffer) throw new Error(`Local MIDI invalid or unavailable (${response.status})`);
   } else {
     // 2. For external URLs (e.g. Archive.org), try our Cloudflare Worker proxy first (/api/proxy-midi)
     try {
       const workerProxyUrl = `/api/proxy-midi?url=${encodeURIComponent(url)}`;
-      response = await fetch(workerProxyUrl);
-      if (!response.ok) throw new Error(`Worker proxy HTTP ${response.status}`);
+      arrayBuffer = await readValidMidiBuffer(await fetch(workerProxyUrl));
     } catch (e) {
-      console.warn("Worker proxy unavailable, trying fallback public CORS proxy...", e);
-      // 3. Fallback to public CORS proxy
+      console.warn('Worker proxy unavailable:', e);
+    }
+
+    // 3. Fallback to public CORS proxy
+    if (!arrayBuffer) {
       try {
         const publicProxy = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
-        response = await fetch(publicProxy);
-        if (!response.ok) throw new Error(`Public proxy HTTP ${response.status}`);
+        arrayBuffer = await readValidMidiBuffer(await fetch(publicProxy));
       } catch (e2) {
-        // 4. Direct fetch attempt as last resort
-        response = await fetch(url);
+        console.warn('Public proxy unavailable:', e2);
+      }
+    }
+
+    // 4. Direct fetch attempt as last resort
+    if (!arrayBuffer) {
+      try {
+        arrayBuffer = await readValidMidiBuffer(await fetch(url));
+      } catch (e3) {
+        console.warn('Direct fetch unavailable:', e3);
       }
     }
   }
 
-  if (!response || !response.ok) {
-    throw new Error("Unable to download MIDI track.");
+  if (!arrayBuffer) {
+    throw new Error('Unable to download a valid MIDI track.');
   }
 
-  const arrayBuffer = await response.arrayBuffer();
   return parseMidiArrayBuffer(arrayBuffer, lanes);
 }
