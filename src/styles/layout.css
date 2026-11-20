@@ -1,0 +1,309 @@
+@layer layout {
+  .app-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background-color: var(--bg-canvas);
+  }
+
+  .canvas-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .ui-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .ui-layer > * {
+    pointer-events: auto;
+  }
+
+  /* Mathematical Suminagashi Water Marbling Canvas */
+  .suminagashi-water-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Hanging Japanese-Style Colophon Paper Strip (Wide Bench >= 1120px) */
+  .workbench-colophon-strip {
+    display: none;
+  }
+
+  @media (min-width: 1120px) {
+    .workbench-colophon-strip {
+      position: fixed;
+      top: 92px;
+      right: 26px;
+      z-index: 3;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 7px 10px;
+      background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+      border: 1px solid var(--border-hairline);
+      border-top: 3px solid var(--bg-tray-rim);
+      border-radius: 2px 2px 6px 6px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .colophon-vertical-text {
+      writing-mode: vertical-rl;
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      line-height: 1.2;
+      max-height: 340px;
+    }
+
+    .colophon-chop {
+      color: var(--pigment-vermilion);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+  }
+
+  /* Main Menu Overlay */
+  .menu-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 18px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    background:
+      linear-gradient(
+        118deg,
+        color-mix(in srgb, #fff9ec 14%, transparent) 0%,
+        color-mix(in srgb, var(--text-primary) 3%, transparent) 38%,
+        color-mix(in srgb, var(--text-primary) 6%, transparent) 52%,
+        transparent 70%
+      ),
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--bg-canvas) 91%, transparent) 0%,
+        color-mix(in srgb, var(--bg-canvas) 78%, transparent) 55%,
+        color-mix(in srgb, var(--bg-canvas) 93%, transparent) 100%
+      );
+    padding-top: max(18px, env(safe-area-inset-top, 18px));
+    padding-right: max(20px, env(safe-area-inset-right, 20px));
+    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(20px, env(safe-area-inset-left, 20px));
+  }
+
+  .studio-topbar {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 1040px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+  }
+
+  .studio-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .studio-brand-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid var(--border-hairline);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .studio-brand h1 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1.35rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+
+  .studio-seal-stamp {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--pigment-vermilion);
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 399px) {
+    .studio-brand {
+      gap: 7px;
+    }
+
+    .studio-brand h1 {
+      font-size: 1.15rem;
+    }
+  }
+
+  .top-nav-links {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .top-nav-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    min-height: 38px;
+    border-radius: var(--radius-pill);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .top-nav-pill:hover:not(:disabled) {
+    background: var(--bg-surface-subtle);
+    color: var(--text-primary);
+  }
+
+  .top-nav-pill.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .topbar-right-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  /* Studio Workspace Grid */
+  .menu-workspace {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 520px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  .menu-primary-col,
+  .menu-songs-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  /* Anchored Walnut Workbench Ledge (Mobile Bottom Navigation) */
+  .bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-around;
+    background: var(--bg-tray-rim);
+    border-top: 2px solid color-mix(in srgb, var(--tray-rim-ink) 12%, transparent);
+    padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.22);
+  }
+
+  .bottom-nav-item {
+    flex: 1;
+    min-height: 52px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-radius: var(--radius-md);
+    color: color-mix(in srgb, var(--tray-rim-ink) 62%, transparent);
+    font-size: 0.72rem;
+    font-weight: 600;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .bottom-nav-item:hover:not(:disabled) {
+    color: var(--tray-rim-ink);
+  }
+
+  .bottom-nav-item.active {
+    color: var(--pigment-ochre);
+    font-weight: 700;
+  }
+
+  /* Tablet & Desktop >= 768px: Physical Walnut Tray Perimeter Rim */
+  @media (min-width: 768px) {
+    .app-container {
+      border: 10px solid var(--bg-tray-rim);
+      box-shadow: inset 0 4px 22px rgba(16, 10, 5, 0.25);
+    }
+
+    .menu-overlay {
+      padding: 24px 36px 36px;
+      gap: 28px;
+      box-shadow: inset 0 3px 18px rgba(24, 15, 8, 0.16);
+    }
+
+    .studio-brand h1 {
+      font-size: 1.3rem;
+    }
+
+    .top-nav-links {
+      display: inline-flex;
+    }
+
+    .bottom-nav {
+      display: none;
+    }
+
+    .menu-workspace {
+      max-width: 960px;
+      margin-block: auto;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 28px;
+      align-items: stretch;
+    }
+  }
+}

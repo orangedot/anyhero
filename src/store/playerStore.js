@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { DEFAULT_AVATAR } from '../utils/avatarUtils';
 
 const LOCAL_STORAGE_PROFILE_KEY = 'kalimba_hero_player_profile';
-const LOCAL_STORAGE_COMMUNITY_KEY = 'kalimba_hero_community_data';
+const LOCAL_STORAGE_SONGS_KEY = 'kalimba_hero_community_songs';
 
 // Initial sample community players (NO points/scores, purely community profiles & custom vibes)
 const INITIAL_COMMUNITY_PLAYERS = [
@@ -70,10 +70,23 @@ const loadSavedProfile = () => {
   };
 };
 
+const loadSavedSongs = () => {
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_SONGS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (e) {
+    console.warn("Failed loading saved community songs:", e);
+  }
+  return INITIAL_COMMUNITY_SONGS;
+};
+
 export const usePlayerStore = create((set, get) => ({
   profile: loadSavedProfile(),
   communityPlayers: INITIAL_COMMUNITY_PLAYERS,
-  communitySongs: INITIAL_COMMUNITY_SONGS,
+  communitySongs: loadSavedSongs(),
   isLoading: false,
 
   actions: {
@@ -109,20 +122,22 @@ export const usePlayerStore = create((set, get) => ({
           fetch('/api/songs')
         ]);
         
-        if (playersRes.ok) {
+        const pType = playersRes.headers.get('content-type') || '';
+        if (playersRes.ok && pType.includes('application/json')) {
           const playersData = await playersRes.json();
           if (Array.isArray(playersData) && playersData.length > 0) {
             set({ communityPlayers: playersData });
           }
         }
-        if (songsRes.ok) {
+        const sType = songsRes.headers.get('content-type') || '';
+        if (songsRes.ok && sType.includes('application/json')) {
           const songsData = await songsRes.json();
           if (Array.isArray(songsData) && songsData.length > 0) {
             set({ communitySongs: songsData });
           }
         }
       } catch (e) {
-        console.log("Using cached community data");
+        // Offline / local dev fallback
       } finally {
         set({ isLoading: false });
       }
@@ -138,9 +153,15 @@ export const usePlayerStore = create((set, get) => ({
         notes: newSong.notes || []
       };
 
-      set(state => ({
-        communitySongs: [songObj, ...state.communitySongs]
-      }));
+      set(state => {
+        const updatedSongs = [songObj, ...state.communitySongs];
+        try {
+          localStorage.setItem(LOCAL_STORAGE_SONGS_KEY, JSON.stringify(updatedSongs));
+        } catch (e) {
+          console.warn("Failed saving song locally:", e);
+        }
+        return { communitySongs: updatedSongs };
+      });
 
       try {
         await fetch('/api/songs', {

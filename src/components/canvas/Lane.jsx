@@ -3,68 +3,76 @@ import { useFrame } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
 import useGameStore from '../../store/gameStore';
 
-const LANE_COLORS = [
-  '#ff4757', // Red
-  '#54a0ff', // Blue
-  '#2ed573', // Green
-  '#ffa502', // Orange
-  '#9b59b6', // Purple
-  '#ff6b81', // Pink
-  '#1dd1a1'  // Teal
+const LANE_COLORS_DARK = [
+  '#4fa39b', // Celadon
+  '#e0a526', // Ochre
+  '#df644d', // Vermilion
+  '#7b96c9', // Indigo
+  '#a785b0', // Plum
+  '#c78d6b', // Cedar
+  '#5aa897'  // Sea
+];
+
+const LANE_COLORS_LIGHT = [
+  '#2f7f79', // Celadon
+  '#c98a18', // Ochre
+  '#c4452d', // Vermilion
+  '#1b2a49', // Indigo
+  '#7a5c82', // Plum
+  '#9a6320', // Walnut brass
+  '#2c6e6a'  // Deep celadon
 ];
 
 function Particle({ speed, dir, color }) {
   const mesh = useRef();
   const life = useRef(1.0);
-  
+
   useFrame((state, delta) => {
     if (!mesh.current) return;
-    life.current -= delta * 2.2; // decay in ~0.45s
+    life.current -= delta * 2.2;
     if (life.current <= 0) {
       mesh.current.visible = false;
       return;
     }
-    // Move particles outward in 3D
     mesh.current.position.x += dir[0] * speed * delta;
     mesh.current.position.y += dir[1] * speed * delta;
     mesh.current.position.z += dir[2] * speed * delta;
-    // Shrink
     mesh.current.scale.setScalar(life.current);
   });
 
   return (
     <mesh ref={mesh}>
-      <boxGeometry args={[0.18, 0.18, 0.18]} />
-      <meshStandardMaterial 
-        color={color} 
-        emissive={color} 
-        emissiveIntensity={2.0}
-        transparent 
-      />
+      <boxGeometry args={[0.14, 0.14, 0.14]} />
+      <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.8} transparent />
     </mesh>
   );
 }
 
-function ExpandingRing({ color }) {
+function ExpandingRing({ color, delay = 0 }) {
   const mesh = useRef();
-  const life = useRef(1.0);
-  
+  const life = useRef(1.0 + delay);
+
   useFrame((state, delta) => {
     if (!mesh.current) return;
-    life.current -= delta * 2.0;
+    life.current -= delta * 1.75;
+    if (life.current > 1.0) {
+      mesh.current.visible = false;
+      return;
+    }
     if (life.current <= 0) {
       mesh.current.visible = false;
       return;
     }
-    const scaleFactor = 1.0 + (1.0 - life.current) * 3.5;
+    mesh.current.visible = true;
+    const scaleFactor = 0.85 + (1.0 - life.current) * 3.1;
     mesh.current.scale.set(scaleFactor, scaleFactor, 1.0);
-    mesh.current.material.opacity = life.current;
+    mesh.current.material.opacity = life.current * 0.85;
   });
 
   return (
-    <mesh ref={mesh} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
-      <ringGeometry args={[0.58, 0.68, 32]} />
-      <meshBasicMaterial color={color} transparent opacity={1.0} depthWrite={false} />
+    <mesh ref={mesh} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0.4]}>
+      <ringGeometry args={[0.38, 0.46, 36]} />
+      <meshBasicMaterial color={color} transparent opacity={0.85} depthWrite={false} />
     </mesh>
   );
 }
@@ -72,15 +80,14 @@ function ExpandingRing({ color }) {
 function HitParticleBurst({ color }) {
   const [particles] = useState(() => {
     const arr = [];
-    for (let i = 0; i < 12; i++) {
-      const angle = (i / 12) * Math.PI * 2;
-      // Shoot in flat circle, slightly upward in Y
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2;
       const dir = [
         Math.cos(angle) + (Math.random() - 0.5) * 0.25,
-        Math.random() * 0.4 + 0.3, // upward velocity
+        Math.random() * 0.35 + 0.25,
         Math.sin(angle) + (Math.random() - 0.5) * 0.25
       ];
-      const len = Math.sqrt(dir[0]**2 + dir[1]**2 + dir[2]**2);
+      const len = Math.sqrt(dir[0] ** 2 + dir[1] ** 2 + dir[2] ** 2);
       dir[0] /= len;
       dir[1] /= len;
       dir[2] /= len;
@@ -88,7 +95,7 @@ function HitParticleBurst({ color }) {
       arr.push({
         id: i,
         dir,
-        speed: 4.5 + Math.random() * 4.0
+        speed: 3.4 + Math.random() * 2.6
       });
     }
     return arr;
@@ -97,83 +104,99 @@ function HitParticleBurst({ color }) {
   return (
     <group>
       {particles.map(p => (
-        <Particle 
-          key={p.id} 
-          dir={p.dir} 
-          speed={p.speed} 
-          color={color} 
-        />
+        <Particle key={p.id} dir={p.dir} speed={p.speed} color={color} />
       ))}
-      <ExpandingRing color={color} />
+      <ExpandingRing color={color} delay={0} />
+      <ExpandingRing color={color} delay={0.22} />
     </group>
   );
 }
 
-export function Lane({ noteName, midi, index, position }) {
+export function Lane({ noteName, midi, index, position, laneWidth = 1.5, isDark = true, isUpperTier }) {
   const playedMidis = useGameStore(s => s.playedMidis || []);
   const lastHit = useGameStore(s => s.lastHit);
   const isActive = playedMidis.includes(midi);
 
   const [bursts, setBursts] = useState([]);
-  const laneColor = LANE_COLORS[index % LANE_COLORS.length];
+  const palette = isDark ? LANE_COLORS_DARK : LANE_COLORS_LIGHT;
+  const laneColor = palette[index % palette.length];
+  const scaleRatio = laneWidth / 1.5;
 
   useEffect(() => {
     if (lastHit && lastHit.laneIndex === index && Date.now() - lastHit.time < 100) {
       const id = lastHit.id;
       setBursts(prev => [...prev, { id, time: Date.now() }]);
-      
       const timer = setTimeout(() => {
         setBursts(prev => prev.filter(b => b.id !== id));
-      }, 800);
+      }, 950);
       return () => clearTimeout(timer);
     }
   }, [lastHit, index]);
 
+  const idleFloorColor = isDark ? '#3a2c20' : '#d5c7ae';
+  const dividerColor = isDark ? '#574231' : '#b7a68e';
+  const padBgColor = isDark ? '#1e1712' : '#faf6ec';
+  const ringIdleColor = isDark ? '#8a725c' : '#3a2a1e';
+  const labelIdleColor = isDark ? '#f3ecdd' : '#221a14';
+  const steelTineColor = isDark ? '#786d61' : '#c6bcb0';
+
+  // Physical spring-steel tine length staggered slightly like real Hokema tines
+  const staggerZ = (isUpperTier ?? index % 2 === 1) ? 1.16 : 1.32;
+
   return (
     <group position={position}>
-      {/* Lane Floor Track */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -10]}>
-        <planeGeometry args={[1.3, 60]} />
-        <meshStandardMaterial 
-          color={isActive ? laneColor : "#171427"} 
-          emissive={isActive ? laneColor : "#000000"}
-          emissiveIntensity={isActive ? 0.35 : 0}
-          opacity={isActive ? 0.25 : 0.12} 
-          transparent 
+      {/* Lane Guide Track */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -14]}>
+        <planeGeometry args={[1.22 * scaleRatio, 56]} />
+        <meshStandardMaterial
+          color={isActive ? laneColor : idleFloorColor}
+          emissive={isActive ? laneColor : '#000000'}
+          emissiveIntensity={isActive ? 0.3 : 0}
+          opacity={isActive ? 0.42 : isDark ? 0.34 : 0.42}
+          transparent
           depthWrite={false}
         />
       </mesh>
 
-      {/* Particle Bursts */}
+      {/* Hairline Lane Divider */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.66 * scaleRatio, 0.002, -14]}>
+        <planeGeometry args={[0.025, 56]} />
+        <meshBasicMaterial color={dividerColor} transparent opacity={isDark ? 0.35 : 0.45} />
+      </mesh>
+
       {bursts.map(b => (
         <HitParticleBurst key={b.id} color={laneColor} />
       ))}
 
-      {/* 3D Key Circle Pad flat on the lane floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0.8]}>
-        <circleGeometry args={[0.42, 32]} />
-        <meshBasicMaterial 
-          color={isActive ? laneColor : "#0b0914"} 
-          transparent
-          opacity={0.9}
+      {/* Sculpted Brushed Spring-Steel Kalimba Tine extending from Bridge */}
+      <mesh position={[0, isActive ? 0.015 : 0.028, staggerZ * 0.42]}>
+        <boxGeometry args={[0.38 * scaleRatio, 0.024, staggerZ]} />
+        <meshStandardMaterial
+          color={isActive ? laneColor : steelTineColor}
+          roughness={0.3}
+          metalness={0.72}
         />
       </mesh>
 
-      {/* Outer Ring Outline */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.014, 0.8]}>
-        <ringGeometry args={[0.40, 0.42, 32]} />
-        <meshBasicMaterial 
-          color={isActive ? "#ffffff" : "#3e3d48"} 
-        />
+      {/* Tine Tip Disc Badge */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.044, 0.84]}>
+        <circleGeometry args={[0.41 * scaleRatio, 32]} />
+        <meshBasicMaterial color={isActive ? laneColor : padBgColor} />
       </mesh>
 
-      {/* Note Name Text */}
-      <Text 
-        position={[0, 0.016, 0.8]} 
-        rotation={[-Math.PI / 2, 0, 0]} 
-        fontSize={0.24} 
-        color={isActive ? "#ffffff" : "#8f8e9c"} 
-        anchorX="center" 
+      {/* Engraved Tine Tip Ring Outline */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.047, 0.84]}>
+        <ringGeometry args={[0.365 * scaleRatio, 0.41 * scaleRatio, 32]} />
+        <meshBasicMaterial color={isActive ? '#ffffff' : ringIdleColor} />
+      </mesh>
+
+      {/* Note Name Label */}
+      <Text
+        position={[0, 0.052, 0.84]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        fontSize={0.24 * Math.max(0.75, scaleRatio)}
+        color={isActive ? '#ffffff' : labelIdleColor}
+        anchorX="center"
         anchorY="middle"
         fontWeight="bold"
       >

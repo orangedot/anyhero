@@ -1,73 +1,70 @@
-// Cartoon SVG Avatar generator and preset helper
+// Acoustic Studio Vector Avatar generator and preset helper
 
 export const AVATAR_CHARACTERS = [
-  { id: 'capybara', name: 'Capybara Chill 🌴', emoji: '🦫' },
-  { id: 'cat', name: 'Synth Cat 🐱', emoji: '🐱' },
-  { id: 'panda', name: 'Cyber Panda 🐼', emoji: '🐼' },
-  { id: 'bear', name: 'Lofi Bear 🐻', emoji: '🐻' },
-  { id: 'bunny', name: 'Star Bunny 🐰', emoji: '🐰' },
-  { id: 'spirit', name: 'Kalimba Spirit ✨', emoji: '👻' },
-  { id: 'fox', name: 'Neon Fox 🦊', emoji: '🦊' }
+  { id: 'capybara', name: 'Capybara' },
+  { id: 'cat', name: 'Studio Cat' },
+  { id: 'panda', name: 'Panda' },
+  { id: 'bear', name: 'Bear' },
+  { id: 'bunny', name: 'Hare' },
+  { id: 'spirit', name: 'Wisp' },
+  { id: 'fox', name: 'Fox' }
 ];
 
 export const AVATAR_COLORS = [
-  { id: 'pink', name: 'Hot Pink', hex: '#ff007f' },
-  { id: 'cyan', name: 'Neon Cyan', hex: '#00ffcc' },
-  { id: 'amber', name: 'Sunset Gold', hex: '#ffa502' },
-  { id: 'blue', name: 'Cyber Blue', hex: '#54a0ff' },
-  { id: 'green', name: 'Mint Green', hex: '#2ed573' },
-  { id: 'purple', name: 'Synth Violet', hex: '#e056fd' }
+  { id: 'brass', name: 'Warm Brass', hex: '#d9a45b' },
+  { id: 'terracotta', name: 'Terracotta', hex: '#c96f53' },
+  { id: 'sage', name: 'Sage', hex: '#5cb88a' },
+  { id: 'slate', name: 'Slate Blue', hex: '#6389b8' },
+  { id: 'plum', name: 'Soft Plum', hex: '#9f78a8' },
+  { id: 'cedar', name: 'Cedar', hex: '#c78d6b' }
 ];
 
 export const AVATAR_EXPRESSIONS = [
-  { id: 'happy', name: 'Happy 😊' },
-  { id: 'chill', name: 'Chill 😎' },
-  { id: 'starry', name: 'Starry Eyes 🤩' },
-  { id: 'rocker', name: 'Rocker 🤘' },
-  { id: 'vibing', name: 'Vibing 🎧' }
+  { id: 'happy', name: 'Warm' },
+  { id: 'chill', name: 'Serene' },
+  { id: 'starry', name: 'Bright' },
+  { id: 'rocker', name: 'Playful' },
+  { id: 'vibing', name: 'Listening' }
 ];
 
 export const AVATAR_ACCESSORIES = [
-  { id: 'headphones', name: 'Headphones 🎧' },
-  { id: 'sunnies', name: 'Sunglasses 🕶️' },
-  { id: 'crown', name: 'Golden Crown 👑' },
-  { id: 'flower', name: 'Tropical Flower 🌺' },
-  { id: 'goggles', name: 'Cyber Goggles 🥽' },
-  { id: 'none', name: 'None ❌' }
+  { id: 'headphones', name: 'Headphones' },
+  { id: 'sunnies', name: 'Shades' },
+  { id: 'crown', name: 'Laurel Crown' },
+  { id: 'flower', name: 'Blossom' },
+  { id: 'goggles', name: 'Visor' },
+  { id: 'none', name: 'None' }
 ];
 
 export const DEFAULT_AVATAR = {
   character: 'capybara',
-  bgColor: '#ff007f',
+  bgColor: '#d9a45b',
   expression: 'chill',
   accessory: 'headphones'
 };
 
-// Generate inline SVG markup for a customized avatar
+/**
+ * Generates clean vector SVG markup for a user's studio avatar.
+ */
 export function getAvatarSvg(avatar = DEFAULT_AVATAR, size = 80) {
   const { character, bgColor, expression, accessory } = { ...DEFAULT_AVATAR, ...avatar };
-  
-  // Base SVG markup
+  const safeHex = (bgColor || '#d9a45b').replace(/[^a-zA-Z0-9#]/g, '');
+  const gradId = `studioGlow-${safeHex.replace('#', '')}`;
+
   return `
     <svg width="${size}" height="${size}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <radialGradient id="bgGlow-${bgColor.replace('#','')}" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="${bgColor}" stop-opacity="0.9"/>
-          <stop offset="100%" stop-color="${bgColor}" stop-opacity="0.3"/>
+        <radialGradient id="${gradId}" cx="50%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="${safeHex}" stop-opacity="0.32"/>
+          <stop offset="100%" stop-color="${safeHex}" stop-opacity="0.1"/>
         </radialGradient>
       </defs>
 
-      <!-- Background Circle -->
-      <circle cx="50" cy="50" r="46" fill="url(#bgGlow-${bgColor.replace('#','')})" stroke="${bgColor}" stroke-width="2.5"/>
-      <circle cx="50" cy="50" r="44" fill="rgba(11, 9, 20, 0.65)"/>
+      <circle cx="50" cy="50" r="46" fill="#24201c" stroke="${safeHex}" stroke-width="2.5"/>
+      <circle cx="50" cy="50" r="45" fill="url(#${gradId})"/>
 
-      <!-- Character Face Base -->
       ${getCharacterFaceMarkup(character)}
-
-      <!-- Expression Eyes & Mouth -->
       ${getExpressionMarkup(expression)}
-
-      <!-- Accessory Layer -->
       ${getAccessoryMarkup(accessory)}
     </svg>
   `;
@@ -77,67 +74,60 @@ function getCharacterFaceMarkup(character) {
   switch (character) {
     case 'capybara':
       return `
-        <!-- Capybara Ears & Snout -->
-        <circle cx="28" cy="30" r="7" fill="#b07d5b"/>
-        <circle cx="72" cy="30" r="7" fill="#b07d5b"/>
-        <ellipse cx="50" cy="54" rx="30" ry="26" fill="#cda077"/>
-        <ellipse cx="50" cy="62" rx="18" ry="12" fill="#b07d5b"/>
-        <ellipse cx="50" cy="58" rx="7" ry="4" fill="#5c3826"/>
+        <circle cx="28" cy="30" r="7" fill="#a87c5a"/>
+        <circle cx="72" cy="30" r="7" fill="#a87c5a"/>
+        <ellipse cx="50" cy="54" rx="29" ry="25" fill="#c79e79"/>
+        <ellipse cx="50" cy="62" rx="17" ry="11" fill="#a87c5a"/>
+        <ellipse cx="50" cy="58" rx="6" ry="3.5" fill="#4f3324"/>
       `;
     case 'cat':
       return `
-        <!-- Cat Ears & Face -->
-        <polygon points="20,40 30,15 45,35" fill="#e056fd"/>
-        <polygon points="80,40 70,15 55,35" fill="#e056fd"/>
-        <polygon points="24,37 31,20 42,34" fill="#ff79e7"/>
-        <polygon points="76,37 69,20 58,34" fill="#ff79e7"/>
-        <ellipse cx="50" cy="56" rx="28" ry="24" fill="#1e1838"/>
-        <polygon points="50,60 45,56 55,56" fill="#ff007f"/>
+        <polygon points="21,40 30,16 44,35" fill="#4a433d"/>
+        <polygon points="79,40 70,16 56,35" fill="#4a433d"/>
+        <polygon points="25,37 31,22 41,34" fill="#c96f53"/>
+        <polygon points="75,37 69,22 59,34" fill="#c96f53"/>
+        <ellipse cx="50" cy="56" rx="27" ry="23" fill="#35302b"/>
+        <polygon points="50,60 45,56 55,56" fill="#c96f53"/>
       `;
     case 'panda':
       return `
-        <!-- Panda Ears & Face -->
-        <circle cx="25" cy="25" r="10" fill="#1b1b2f"/>
-        <circle cx="75" cy="25" r="10" fill="#1b1b2f"/>
-        <ellipse cx="50" cy="55" rx="30" ry="26" fill="#ffffff"/>
-        <ellipse cx="36" cy="48" rx="8" ry="10" fill="#1b1b2f"/>
-        <ellipse cx="64" cy="48" rx="8" ry="10" fill="#1b1b2f"/>
-        <ellipse cx="50" cy="60" rx="5" ry="3" fill="#1b1b2f"/>
+        <circle cx="26" cy="26" r="9.5" fill="#2b2622"/>
+        <circle cx="74" cy="26" r="9.5" fill="#2b2622"/>
+        <ellipse cx="50" cy="55" rx="29" ry="25" fill="#f4efe6"/>
+        <ellipse cx="36" cy="48" rx="7.5" ry="9.5" fill="#2b2622"/>
+        <ellipse cx="64" cy="48" rx="7.5" ry="9.5" fill="#2b2622"/>
+        <ellipse cx="50" cy="60" rx="5" ry="3" fill="#2b2622"/>
       `;
     case 'fox':
       return `
-        <!-- Fox Ears & Face -->
-        <polygon points="18,45 28,12 44,38" fill="#ffa502"/>
-        <polygon points="82,45 72,12 56,38" fill="#ffa502"/>
-        <ellipse cx="50" cy="56" rx="28" ry="24" fill="#ffa502"/>
-        <polygon points="26,56 50,78 74,56" fill="#ffffff"/>
-        <circle cx="50" cy="67" r="4" fill="#2d3436"/>
+        <polygon points="19,45 28,14 44,38" fill="#c96f53"/>
+        <polygon points="81,45 72,14 56,38" fill="#c96f53"/>
+        <ellipse cx="50" cy="56" rx="27" ry="23" fill="#c96f53"/>
+        <polygon points="27,56 50,77 73,56" fill="#f4efe6"/>
+        <circle cx="50" cy="66" r="3.8" fill="#2b2622"/>
       `;
     case 'bunny':
       return `
-        <!-- Bunny Ears & Face -->
-        <ellipse cx="34" cy="20" rx="7" ry="20" fill="#00ffcc"/>
-        <ellipse cx="66" cy="20" rx="7" ry="20" fill="#00ffcc"/>
-        <ellipse cx="34" cy="20" rx="4" ry="14" fill="#ffffff"/>
-        <ellipse cx="66" cy="20" rx="4" ry="14" fill="#ffffff"/>
-        <circle cx="50" cy="56" r="24" fill="#ffffff"/>
-        <ellipse cx="50" cy="62" rx="4" ry="3" fill="#ff79e7"/>
+        <ellipse cx="35" cy="21" rx="6.5" ry="18" fill="#e5dfd5"/>
+        <ellipse cx="65" cy="21" rx="6.5" ry="18" fill="#e5dfd5"/>
+        <ellipse cx="35" cy="21" rx="3.5" ry="12" fill="#d9a45b" opacity="0.5"/>
+        <ellipse cx="65" cy="21" rx="3.5" ry="12" fill="#d9a45b" opacity="0.5"/>
+        <circle cx="50" cy="56" r="24" fill="#f4efe6"/>
+        <ellipse cx="50" cy="62" rx="4" ry="2.8" fill="#c96f53"/>
       `;
     case 'spirit':
       return `
-        <!-- Kalimba Spirit Wisp -->
-        <path d="M50 20 Q75 35 70 65 Q60 85 50 85 Q40 85 30 65 Q25 35 50 20 Z" fill="#54a0ff"/>
-        <circle cx="40" cy="80" r="4" fill="#00ffcc" opacity="0.6"/>
-        <circle cx="62" cy="78" r="3" fill="#ff007f" opacity="0.6"/>
+        <path d="M50 20 Q74 35 69 65 Q60 84 50 84 Q40 84 31 65 Q26 35 50 20 Z" fill="#6389b8"/>
+        <circle cx="40" cy="79" r="3.5" fill="#d9a45b" opacity="0.65"/>
+        <circle cx="62" cy="77" r="2.5" fill="#5cb88a" opacity="0.65"/>
       `;
-    default: // Bear
+    default:
       return `
-        <!-- Bear Ears & Face -->
-        <circle cx="26" cy="28" r="9" fill="#7f8c8d"/>
-        <circle cx="74" cy="28" r="9" fill="#7f8c8d"/>
-        <circle cx="50" cy="55" r="26" fill="#bdc3c7"/>
-        <ellipse cx="50" cy="62" rx="12" ry="8" fill="#ffffff"/>
-        <ellipse cx="50" cy="59" rx="5" ry="3" fill="#2c3e50"/>
+        <circle cx="27" cy="29" r="8.5" fill="#7c6d60"/>
+        <circle cx="73" cy="29" r="8.5" fill="#7c6d60"/>
+        <circle cx="50" cy="55" r="25" fill="#9c8b7b"/>
+        <ellipse cx="50" cy="62" rx="12" ry="8" fill="#e5dfd5"/>
+        <ellipse cx="50" cy="59" rx="5" ry="3" fill="#3a2f26"/>
       `;
   }
 }
@@ -146,42 +136,33 @@ function getExpressionMarkup(expression) {
   switch (expression) {
     case 'starry':
       return `
-        <!-- Star Eyes -->
-        <polygon points="36,44 38,48 42,48 39,51 40,55 36,52 32,55 33,51 30,48 34,48" fill="#ffa502"/>
-        <polygon points="64,44 66,48 70,48 67,51 68,55 64,52 60,55 61,51 58,48 62,48" fill="#ffa502"/>
-        <!-- Big Smile -->
-        <path d="M40 64 Q50 74 60 64" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+        <polygon points="36,44 38,48 42,48 39,51 40,55 36,52 32,55 33,51 30,48 34,48" fill="#d9a45b"/>
+        <polygon points="64,44 66,48 70,48 67,51 68,55 64,52 60,55 61,51 58,48 62,48" fill="#d9a45b"/>
+        <path d="M40 64 Q50 73 60 64" fill="none" stroke="#f4efe6" stroke-width="2.5" stroke-linecap="round"/>
       `;
     case 'chill':
       return `
-        <!-- Calm Eyes -->
-        <path d="M30 48 Q36 44 42 48" fill="none" stroke="#00ffcc" stroke-width="3.5" stroke-linecap="round"/>
-        <path d="M58 48 Q64 44 70 48" fill="none" stroke="#00ffcc" stroke-width="3.5" stroke-linecap="round"/>
-        <!-- Soft Smile -->
-        <path d="M42 63 Q50 68 58 63" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M31 48 Q36 44 41 48" fill="none" stroke="#f4efe6" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M59 48 Q64 44 69 48" fill="none" stroke="#f4efe6" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M42 63 Q50 67 58 63" fill="none" stroke="#f4efe6" stroke-width="2.4" stroke-linecap="round"/>
       `;
     case 'rocker':
       return `
-        <!-- Wink & Tongue -->
-        <path d="M30 46 L42 50 L30 54" fill="none" stroke="#ff007f" stroke-width="3.5" stroke-linecap="round"/>
-        <circle cx="64" cy="48" r="4.5" fill="#ff007f"/>
-        <path d="M42 62 Q50 74 58 62 Z" fill="#ff007f"/>
+        <path d="M31 46 L41 50 L31 54" fill="none" stroke="#f4efe6" stroke-width="2.8" stroke-linecap="round"/>
+        <circle cx="64" cy="48" r="4" fill="#f4efe6"/>
+        <path d="M42 62 Q50 72 58 62 Z" fill="#c96f53"/>
       `;
     case 'vibing':
       return `
-        <!-- Closed Happy Eyes -->
-        <path d="M30 50 Q36 54 42 50" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
-        <path d="M58 50 Q64 54 70 50" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
-        <!-- Open O Mouth -->
-        <circle cx="50" cy="65" r="5" fill="#ff007f"/>
+        <path d="M31 50 Q36 54 41 50" fill="none" stroke="#f4efe6" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M59 50 Q64 54 69 50" fill="none" stroke="#f4efe6" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="50" cy="65" r="4.2" fill="#c96f53"/>
       `;
-    default: // Happy
+    default:
       return `
-        <!-- Classic Eyes -->
-        <circle cx="36" cy="48" r="4.5" fill="#ffffff"/>
-        <circle cx="64" cy="48" r="4.5" fill="#ffffff"/>
-        <!-- Smile -->
-        <path d="M38 62 Q50 72 62 62" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="36" cy="48" r="4" fill="#f4efe6"/>
+        <circle cx="64" cy="48" r="4" fill="#f4efe6"/>
+        <path d="M39 62 Q50 70 61 62" fill="none" stroke="#f4efe6" stroke-width="2.6" stroke-linecap="round"/>
       `;
   }
 }
@@ -190,40 +171,31 @@ function getAccessoryMarkup(accessory) {
   switch (accessory) {
     case 'headphones':
       return `
-        <!-- Neon Headphones -->
-        <path d="M20 50 A32 32 0 0 1 80 50" fill="none" stroke="#ff007f" stroke-width="5" stroke-linecap="round"/>
-        <rect x="12" y="42" width="12" height="22" rx="5" fill="#ff007f" stroke="#ffffff" stroke-width="1.5"/>
-        <rect x="76" y="42" width="12" height="22" rx="5" fill="#ff007f" stroke="#ffffff" stroke-width="1.5"/>
+        <path d="M20 50 A31 31 0 0 1 80 50" fill="none" stroke="#d9a45b" stroke-width="4" stroke-linecap="round"/>
+        <rect x="13" y="42" width="11" height="21" rx="5" fill="#2b2622" stroke="#d9a45b" stroke-width="1.5"/>
+        <rect x="76" y="42" width="11" height="21" rx="5" fill="#2b2622" stroke="#d9a45b" stroke-width="1.5"/>
       `;
     case 'sunnies':
       return `
-        <!-- Retro Sunglasses -->
-        <polygon points="24,42 48,42 44,56 28,56" fill="#000000" stroke="#00ffcc" stroke-width="2"/>
-        <polygon points="52,42 76,42 72,56 56,56" fill="#000000" stroke="#00ffcc" stroke-width="2"/>
-        <line x1="48" y1="44" x2="52" y2="44" stroke="#00ffcc" stroke-width="2.5"/>
+        <rect x="24" y="42" width="22" height="13" rx="4" fill="#1c1916" stroke="#d9a45b" stroke-width="1.8"/>
+        <rect x="54" y="42" width="22" height="13" rx="4" fill="#1c1916" stroke="#d9a45b" stroke-width="1.8"/>
+        <line x1="46" y1="46" x2="54" y2="46" stroke="#d9a45b" stroke-width="2"/>
       `;
     case 'crown':
       return `
-        <!-- Golden Crown -->
-        <polygon points="30,28 35,12 45,22 50,8 55,22 65,12 70,28" fill="#ffa502" stroke="#ffffff" stroke-width="1.5"/>
-        <circle cx="35" cy="12" r="2" fill="#ff007f"/>
-        <circle cx="50" cy="8" r="2.5" fill="#00ffcc"/>
-        <circle cx="65" cy="12" r="2" fill="#ff007f"/>
+        <polygon points="31,28 36,14 45,22 50,10 55,22 64,14 69,28" fill="#d9a45b" stroke="#f4efe6" stroke-width="1.2"/>
       `;
     case 'flower':
       return `
-        <!-- Tropical Flower on Ear -->
-        <circle cx="74" cy="28" r="5" fill="#ff007f"/>
-        <circle cx="80" cy="34" r="5" fill="#ff007f"/>
-        <circle cx="74" cy="40" r="5" fill="#ff007f"/>
-        <circle cx="68" cy="34" r="5" fill="#ff007f"/>
-        <circle cx="74" cy="34" r="4" fill="#ffa502"/>
+        <circle cx="74" cy="28" r="4.5" fill="#c96f53"/>
+        <circle cx="79" cy="33" r="4.5" fill="#c96f53"/>
+        <circle cx="74" cy="38" r="4.5" fill="#c96f53"/>
+        <circle cx="69" cy="33" r="4.5" fill="#c96f53"/>
+        <circle cx="74" cy="33" r="3.5" fill="#d9a45b"/>
       `;
     case 'goggles':
       return `
-        <!-- Cyber Visor -->
-        <rect x="22" y="42" width="56" height="14" rx="4" fill="rgba(0,255,204,0.85)" stroke="#ffffff" stroke-width="1.5"/>
-        <line x1="26" y1="46" x2="74" y2="46" stroke="#ffffff" stroke-width="1.5" opacity="0.6"/>
+        <rect x="23" y="42" width="54" height="13" rx="5" fill="rgba(99,137,184,0.82)" stroke="#f4efe6" stroke-width="1.5"/>
       `;
     default:
       return '';

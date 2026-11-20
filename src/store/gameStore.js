@@ -1,6 +1,9 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 
-const useGameStore = create((set) => ({
+const useGameStore = create(
+  persist(
+    (set) => ({
   gameState: 'menu', // menu, tuning, playing, paused, summary
   
   // Gameplay Stats
@@ -9,6 +12,8 @@ const useGameStore = create((set) => ({
   maxCombo: 0,
   health: 100,
   currentPitch: 0,
+  currentPitchDb: -100,
+  activePeaks: [],
   
   // Music State
   currentSong: null, // { notes: [], duration: 0 }
@@ -25,10 +30,19 @@ const useGameStore = create((set) => ({
   activeFreqs: [], // Array of detected frequencies
   playedMidis: [], // Array of active midi notes
   decibelThreshold: -55, // Sensitivity threshold in dB (e.g. -75 to -30)
+  micStatus: 'idle', // idle, initializing, ready, denied, error
+  micError: null,
+  _micStarter: null,
 
   actions: {
     setGameState: (state) => set({ gameState: state }),
     setCurrentPitch: (pitch) => set({ currentPitch: pitch }),
+    setMicStatus: (micStatus, micError = null) => set({ micStatus, micError }),
+    setMicStarter: (fn) => set({ _micStarter: fn }),
+    requestMic: () => {
+      const fn = useGameStore.getState()._micStarter;
+      if (typeof fn === 'function') return fn();
+    },
     
     startGame: (songData, songUrl = null) => {
       set({ 
@@ -36,7 +50,7 @@ const useGameStore = create((set) => ({
         score: 0, 
         combo: 0, 
         health: 100, 
-        songTime: -2, // 2 second countdown
+        songTime: -3, // 3 second ready countdown
         currentSong: songData,
         currentSongUrl: songUrl,
         isPlaying: true,
@@ -66,7 +80,7 @@ const useGameStore = create((set) => ({
         score: 0,
         combo: 0,
         health: 100,
-        songTime: -2,
+        songTime: -3,
         isPlaying: true,
         hitNotes: new Set(),
         playedMidi: null,
@@ -75,6 +89,9 @@ const useGameStore = create((set) => ({
         playedMidis: []
       };
     }),
+
+    pauseGame: () => set((state) => state.gameState === 'playing' ? { gameState: 'paused' } : {}),
+    resumeGame: () => set((state) => state.gameState === 'paused' ? { gameState: 'playing' } : {}),
 
     updateTime: (delta) => set((state) => {
         if (!state.isPlaying) return {};
@@ -115,8 +132,23 @@ const useGameStore = create((set) => ({
     })),
     
     setMidiSpeed: (speed) => set({ midiSpeed: speed }),
-    setScrollSpeed: (speed) => set({ scrollSpeed: speed })
+    setScrollSpeed: (speed) => set({ scrollSpeed: speed }),
+    setDecibelThreshold: (db) => set({ decibelThreshold: db })
   }
-}));
+    }),
+    {
+      name: 'kalimba-game-settings',
+      partialize: (state) => ({
+        decibelThreshold: state.decibelThreshold,
+        scrollSpeed: state.scrollSpeed,
+        midiSpeed: state.midiSpeed
+      })
+    }
+  )
+);
+
+if (typeof window !== 'undefined' && import.meta.env?.DEV) {
+  window.__kalimbaGameStore = useGameStore;
+}
 
 export default useGameStore;

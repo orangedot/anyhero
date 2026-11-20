@@ -1,63 +1,155 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import useTunerStore from '../../store/tunerStore';
 import useGameStore from '../../store/gameStore';
+import { usePlayerStore } from '../../store/playerStore';
 import { midiToFreq, freqToMidi, getCentsDiff, midiToNoteName } from '../../utils/math';
 import { SCALES } from '../../utils/scales';
+import { playKalimbaNote } from '../../utils/kalimbaAudio';
+import ModelSelectorModal from './ModelSelectorModal';
+import {
+  IconTuning,
+  IconSliders,
+  IconX,
+  IconChevronLeft,
+  IconChevronRight,
+  IconChevronDown,
+  IconMic,
+  IconArrowUp,
+  IconArrowDown,
+  IconCheck,
+  IconPlus,
+  IconTrash,
+  IconHammer,
+  IconSwapVertical,
+  IconPlay,
+  IconPause,
+  IconUpload
+} from './Icons';
 
-const NOTE_COLORS = [
-  '#ff4757', // Red
-  '#54a0ff', // Blue
-  '#2ed573', // Green
-  '#ffa502', // Orange
-  '#9b59b6', // Purple
-  '#ff6b81', // Pink
-  '#1dd1a1'  // Teal
-];
-
-const getNoteColor = (midi) => {
-  return NOTE_COLORS[midi % NOTE_COLORS.length];
-};
+const PIXELS_PER_SEC = 58;
+const IDLE_FREEZE_MS = 1400;
 
 export default function Tuner() {
   const setGameState = useGameStore(s => s.actions.setGameState);
+  const requestMic = useGameStore(s => s.actions.requestMic);
   const currentPitch = useGameStore(s => s.currentPitch);
-  const { 
-    setScale, 
-    setCalibration, 
-    getActiveLanes, 
-    currentScaleId, 
-    customNotes,
+  const currentPitchDb = useGameStore(s => s.currentPitchDb ?? -100);
+  const activePeaks = useGameStore(s => s.activePeaks || []);
+  const micStatus = useGameStore(s => s.micStatus);
+  const micError = useGameStore(s => s.micError);
+  const {
+    setScale,
+    setCalibration,
+    getActiveLanes,
+    getScaleInfo,
+    currentScaleId,
+    flippedTiers,
+    toggleFlipTiers,
     addCustomNote,
     removeCustomNote,
-    moveCustomNote 
+    moveCustomNote,
+    toggleCustomNoteTier,
+    saveCustomInstrument
   } = useTunerStore();
-  
+
+  const uploadCommunitySong = usePlayerStore(s => s.actions.uploadCommunitySong);
+  const updateProfile = usePlayerStore(s => s.actions.updateProfile);
+
   const lanes = getActiveLanes();
+  const activeScaleMeta = getScaleInfo(currentScaleId);
+  const isTiersFlipped = Boolean(flippedTiers?.[currentScaleId]);
   const decibelThreshold = useGameStore(s => s.decibelThreshold || -46);
 
   const [selectedNoteId, setSelectedNoteId] = useState(null);
   const [detectedFreq, setDetectedFreq] = useState(0);
   const [autoMidi, setAutoMidi] = useState(null);
   const [cents, setCents] = useState(0);
-  const [waterfallBlocks, setWaterfallBlocks] = useState([]);
+  const [showModelSelector, setShowModelSelector] = useState(false);
+  const [showSensitivityPopover, setShowSensitivityPopover] = useState(false);
+
+  // Downward-flowing note capsules underneath each tine (freezes when idle)
+  const [rollNotes, setRollNotes] = useState([]);
+  const [rollClockSec, setRollClockSec] = useState(0);
+  const [isRolling, setIsRolling] = useState(false);
+  const [isPlayingBack, setIsPlayingBack] = useState(false);
+  const [activeTapLaneId, setActiveTapLaneId] = useState(null);
+
+  // Inline save/share song & custom instrument state
+  const [showSaveSongBar, setShowSaveSongBar] = useState(false);
+  const [songTitleInput, setSongTitleInput] = useState('');
+  const [songSavedToast, setSongSavedToast] = useState('');
+  const [customInstName, setCustomInstName] = useState('');
+  const [instSavedToast, setInstSavedToast] = useState('');
 
   const timeoutRef = useRef(null);
+  const rollClockRef = useRef(0);
+  const lastActivityMsRef = useRef(0);
+  const onsetTrackerRef = useRef({
+    notes: new Map(), // midi -> { lastSeenMs, lastOnsetMs, smoothedDb, active }
+    lastAnyOnsetMs: 0,
+    lastAnyMidi: null
+  });
+  const playbackTimersRef = useRef([]);
 
-  // Find the selected tine note details from the active lanes
   const selectedLane = lanes.find(l => l.id === selectedNoteId);
   const selectedMidi = selectedLane ? selectedLane.midi : null;
 
-  // Cleanup old waterfall blocks periodically
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const now = Date.now();
-      setWaterfallBlocks(prev => prev.filter(b => now - b.time < 2500));
-    }, 1000);
-    return () => clearInterval(timer);
+  // Record a plucked or tapped note underneath its tine
+  const recordRollNote = useCallback((laneIndex, midi, noteName, tuneStatusClass = 'in-tune') => {
+    const now = performance.now();
+    lastActivityMsRef.current = now;
+    setIsRolling(true);
+
+    const spawnTime = rollClockRef.current;
+    const newEntry = {
+      id: `${Date.now()}-${Math.random()}`,
+      laneIndex,
+      midi,
+      noteName,
+      rollTime: spawnTime,
+      duration: 0.45,
+      tuneStatusClass
+    };
+
+    setRollNotes(prev => [...prev, newEntry].slice(-120));
   }, []);
+
+  // Advance roll clock ONLY while actively playing; freeze cleanly when idle
+  useEffect(() => {
+    if (!isRolling || isPlayingBack) return;
+    let rafId = null;
+    let prevTs = performance.now();
+
+    const tick = (now) => {
+      const dt = Math.min(0.08, (now - prevTs) / 1000);
+      prevTs = now;
+
+      if (now - lastActivityMsRef.current > IDLE_FREEZE_MS) {
+        setIsRolling(false);
+        return;
+      }
+
+      rollClockRef.current += dt;
+      setRollClockSec(rollClockRef.current);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [isRolling, isPlayingBack]);
 
   useEffect(() => {
     const freq = currentPitch;
+    const now = performance.now();
+    const tracker = onsetTrackerRef.current;
+
+    // Release any note whose energy dropped below gate for >= 150ms (hysteresis prevents harmonic-dip splits)
+    const RELEASE_HYSTERESIS_MS = 150;
+    const REATTACK_DB_JUMP = 5.5;
+    const REATTACK_MIN_MS = 140;
+
     if (freq && freq >= 30) {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
@@ -75,50 +167,194 @@ export default function Tuner() {
         setCents(calculatedCents);
       }
 
-      // Add a waterfall block if it matches a tine in the active scale
+      // Mark active MIDI peaks present in this frame and expire silent ones
+      const frameMidis = new Map();
+      if (activePeaks.length > 0) {
+        for (const pk of activePeaks) {
+          if (pk.freq >= 30) {
+            const m = freqToMidi(pk.freq);
+            const prevDb = frameMidis.get(m);
+            if (prevDb === undefined || pk.db > prevDb) {
+              frameMidis.set(m, pk.db);
+            }
+          }
+        }
+      } else {
+        frameMidis.set(nearestMidi, currentPitchDb);
+      }
+
+      for (const [m, entry] of tracker.notes.entries()) {
+        if (!frameMidis.has(m) && now - entry.lastSeenMs > RELEASE_HYSTERESIS_MS) {
+          entry.active = false;
+        }
+      }
+
       const matchedLane = lanes.find(l => l.midi === nearestMidi);
       if (matchedLane) {
-        setWaterfallBlocks(prev => {
-          // Debounce pluck block spawns on the same tine to 250ms
-          const laneBlocks = prev.filter(b => b.laneId === matchedLane.id);
-          const lastBlock = laneBlocks[0];
-          if (lastBlock && (Date.now() - lastBlock.time < 250)) {
-            return prev;
-          }
+        const peakDb = frameMidis.get(nearestMidi) ?? currentPitchDb;
+        let entry = tracker.notes.get(nearestMidi);
+        if (!entry) {
+          entry = { lastSeenMs: now, lastOnsetMs: 0, smoothedDb: peakDb, active: false };
+          tracker.notes.set(nearestMidi, entry);
+        }
 
-          let colorClass = 'in-tune';
+        const isOctaveHarmonicAfterimage =
+          tracker.lastAnyMidi !== null &&
+          Math.abs(nearestMidi - tracker.lastAnyMidi) === 12 &&
+          now - tracker.lastAnyOnsetMs < 220;
+
+        const isFreshOnset = !entry.active && !isOctaveHarmonicAfterimage;
+        const isSharpReattack =
+          entry.active &&
+          now - entry.lastOnsetMs >= REATTACK_MIN_MS &&
+          peakDb - entry.smoothedDb >= REATTACK_DB_JUMP;
+
+        if (isFreshOnset || isSharpReattack) {
+          entry.active = true;
+          entry.lastOnsetMs = now;
+          entry.smoothedDb = peakDb;
+          tracker.lastAnyOnsetMs = now;
+          tracker.lastAnyMidi = nearestMidi;
+
+          let statusClass = 'in-tune';
           const absC = Math.abs(calculatedCents);
-          if (absC >= 20) colorClass = 'out-tune';
-          else if (absC >= 5) colorClass = 'close-tune';
-
-          const newBlock = {
-            id: `${Date.now()}-${Math.random()}`,
-            laneId: matchedLane.id,
-            colorClass,
-            time: Date.now()
-          };
-          return [newBlock, ...prev].slice(0, 40);
-        });
+          if (absC >= 20) statusClass = 'out-tune';
+          else if (absC >= 5) statusClass = 'close-tune';
+          recordRollNote(matchedLane.laneIndex, matchedLane.midi, matchedLane.note, statusClass);
+        } else {
+          // Track decaying envelope smoothly without re-triggering
+          entry.smoothedDb = entry.smoothedDb * 0.78 + peakDb * 0.22;
+        }
+        entry.lastSeenMs = now;
       }
     } else {
+      for (const entry of tracker.notes.values()) {
+        if (now - entry.lastSeenMs > RELEASE_HYSTERESIS_MS) {
+          entry.active = false;
+        }
+      }
       if (!timeoutRef.current) {
         timeoutRef.current = setTimeout(() => {
           setDetectedFreq(0);
           setAutoMidi(null);
           setCents(0);
           timeoutRef.current = null;
-        }, 2000); // Hold pitch values stable for 2.0s before clearing
+        }, 2000);
       }
     }
-  }, [currentPitch, selectedMidi, lanes]);
+  }, [currentPitch, currentPitchDb, activePeaks, selectedMidi, lanes, recordRollNote]);
 
   useEffect(() => {
     return () => {
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      playbackTimersRef.current.forEach(t => clearTimeout(t));
     };
   }, []);
 
-  const handleSave = () => {
+  const stopPlayback = useCallback(() => {
+    playbackTimersRef.current.forEach(t => clearTimeout(t));
+    playbackTimersRef.current = [];
+    setIsPlayingBack(false);
+    setActiveTapLaneId(null);
+  }, []);
+
+  // Scroll the roll smoothly to follow playback from the first note to the end
+  useEffect(() => {
+    if (!isPlayingBack || rollNotes.length === 0) return;
+    const firstTime = rollNotes[0].rollTime;
+    const startTs = performance.now();
+    let rafId = null;
+
+    const animatePlaybackRoll = (now) => {
+      const elapsedSec = (now - startTs) / 1000;
+      const targetClock = firstTime + elapsedSec;
+      rollClockRef.current = targetClock;
+      setRollClockSec(targetClock);
+      rafId = requestAnimationFrame(animatePlaybackRoll);
+    };
+
+    rafId = requestAnimationFrame(animatePlaybackRoll);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [isPlayingBack, rollNotes]);
+
+  const handleTogglePlayback = () => {
+    if (isPlayingBack) {
+      stopPlayback();
+      return;
+    }
+    if (rollNotes.length === 0) return;
+
+    setIsRolling(false);
+    const firstTime = rollNotes[0].rollTime;
+    const lastTime = rollNotes[rollNotes.length - 1].rollTime;
+    rollClockRef.current = firstTime;
+    setRollClockSec(firstTime);
+    setIsPlayingBack(true);
+
+    rollNotes.forEach((n) => {
+      const delayMs = Math.max(0, (n.rollTime - firstTime) * 1000);
+      const t = setTimeout(() => {
+        playKalimbaNote(n.midi, 0.95);
+        const laneMatch = lanes.find(l => l.laneIndex === n.laneIndex) || lanes.find(l => l.midi === n.midi);
+        if (laneMatch) {
+          setActiveTapLaneId(laneMatch.id);
+          setTimeout(() => setActiveTapLaneId(prev => (prev === laneMatch.id ? null : prev)), 260);
+        }
+      }, delayMs);
+      playbackTimersRef.current.push(t);
+    });
+
+    const endTimer = setTimeout(() => {
+      stopPlayback();
+    }, Math.max(800, (lastTime - firstTime) * 1000 + 950));
+    playbackTimersRef.current.push(endTimer);
+  };
+
+  const handleSaveAndShareSong = () => {
+    if (rollNotes.length === 0) return;
+    const title = songTitleInput.trim() || `${activeScaleMeta?.label || 'Kalimba'} Melody`;
+    const firstTime = rollNotes[0].rollTime;
+    const palette = ['#4fa39b', '#e0a526', '#df644d', '#7b96c9', '#a785b0'];
+    const formattedNotes = rollNotes.map((n, idx) => ({
+      id: `bench-${Date.now()}-${idx}`,
+      laneIndex: n.laneIndex,
+      midi: n.midi,
+      time: 2.0 + Math.max(0, Number((n.rollTime - firstTime).toFixed(2))),
+      duration: 0.5,
+      color: palette[n.laneIndex % palette.length]
+    }));
+
+    uploadCommunitySong({
+      title,
+      notes: formattedNotes
+    });
+
+    setShowSaveSongBar(false);
+    setSongTitleInput('');
+    setSongSavedToast(`Shared "${title}" to Community & Song Folio`);
+    setTimeout(() => setSongSavedToast(''), 3200);
+  };
+
+  const handleSaveCustomInstrument = () => {
+    const saved = saveCustomInstrument(customInstName);
+    if (!saved) return;
+    updateProfile({ favoriteScale: saved.label });
+    setCustomInstName('');
+    setInstSavedToast(`Saved "${saved.label}" to My Instruments`);
+    setTimeout(() => setInstSavedToast(''), 3200);
+  };
+
+  const handleTineClick = (lane) => {
+    setSelectedNoteId(selectedNoteId === lane.id ? null : lane.id);
+    playKalimbaNote(lane.midi, 1.15);
+    setActiveTapLaneId(lane.id);
+    setTimeout(() => setActiveTapLaneId(prev => (prev === lane.id ? null : prev)), 320);
+    recordRollNote(lane.laneIndex, lane.midi, lane.note, 'in-tune');
+  };
+
+  const handleSaveCalibration = () => {
     if (selectedLane) {
       setCalibration(currentScaleId, selectedLane.midi, cents);
       setSelectedNoteId(null);
@@ -133,30 +369,33 @@ export default function Tuner() {
   };
 
   const getTuningGuidance = (c) => {
-    if (Math.abs(c) < 5) return { text: 'PERFECT! ✨', className: 'perfect' };
-    if (c < -5) return { text: 'TAP UP ⬆️', className: 'flat' };
-    return { text: 'TAP DOWN ⬇️', className: 'sharp' };
+    if (Math.abs(c) < 5) return { text: 'In tune', dir: 'ok', className: 'perfect' };
+    if (c < -5) return { text: 'Tap up', dir: 'up', className: 'flat' };
+    return { text: 'Tap down', dir: 'down', className: 'sharp' };
   };
 
-  const scaleKeys = Object.keys(SCALES);
-  const currentIndex = scaleKeys.indexOf(currentScaleId);
+  const savedInstruments = useTunerStore(s => s.savedInstruments || []);
+  const scaleKeys = [...savedInstruments.map(s => s.id), ...Object.keys(SCALES)];
+  const currentIndex = Math.max(0, scaleKeys.indexOf(currentScaleId));
+
+  const handleScaleChange = (newId) => {
+    setScale(newId);
+    setSelectedNoteId(null);
+    const meta = getScaleInfo(newId);
+    if (meta?.label) {
+      updateProfile({ favoriteScale: meta.label });
+    }
+  };
 
   const selectPrevScale = () => {
     const prevIndex = (currentIndex - 1 + scaleKeys.length) % scaleKeys.length;
-    setScale(scaleKeys[prevIndex]);
-    setSelectedNoteId(null);
+    handleScaleChange(scaleKeys[prevIndex]);
   };
 
   const selectNextScale = () => {
     const nextIndex = (currentIndex + 1) % scaleKeys.length;
-    setScale(scaleKeys[nextIndex]);
-    setSelectedNoteId(null);
+    handleScaleChange(scaleKeys[nextIndex]);
   };
-
-  const prevIndex = (currentIndex - 1 + scaleKeys.length) % scaleKeys.length;
-  const nextIndex = (currentIndex + 1) % scaleKeys.length;
-  const prevScaleId = scaleKeys[prevIndex];
-  const nextScaleId = scaleKeys[nextIndex];
 
   const midis = lanes.map(l => l.midi);
   const minMidi = midis.length > 0 ? Math.min(...midis) : 60;
@@ -167,237 +406,492 @@ export default function Tuner() {
   const targetNoteName = selectedLane ? selectedLane.note : (autoMidi ? midiToNoteName(autoMidi) : null);
   const guidance = getTuningGuidance(cents);
 
+  const tineCount = Math.max(lanes.length, 1);
+  const maxTineWidthPx = Math.max(20, Math.min(54, Math.floor(340 / tineCount)));
+  const metalWidthPx = Math.max(10, Math.min(22, Math.floor(180 / tineCount)));
+  const noteFontSizeRem = Math.max(0.68, Math.min(0.88, 0.65 + (16 / tineCount) * 0.14));
+
   return (
     <div className="tuner-overlay">
-      <div className="header">
-        <h2>Tuning Dojo 🎋</h2>
-        <div className="header-controls">
-          <div className="noise-gate-control">
-            <span className="noise-label">🔇 Sensitivity</span>
-            <input 
-              type="range" 
-              min="-75" 
-              max="-30" 
-              step="1" 
-              value={decibelThreshold} 
-              onChange={e => useGameStore.setState({ decibelThreshold: parseInt(e.target.value) })} 
-            />
-            <span className="noise-value">{decibelThreshold} dB</span>
+      <div className="tuner-shell with-side-rail">
+        {/* Top Header Row */}
+        <header className="tuner-top-nav">
+          <div className="tuner-title-wrap">
+            <IconTuning size={20} />
+            <h2 className="tuner-main-title">Resonance Bench</h2>
           </div>
-          
-          <div className="scale-swiper">
-            <button className="swiper-arrow" onClick={selectPrevScale}>◀</button>
-            <div className="swiper-track">
-              <span className="swiper-card side prev" onClick={selectPrevScale}>
-                {SCALES[prevScaleId]?.label}
-              </span>
-              <span className="swiper-card active">
-                {SCALES[currentScaleId]?.label}
-              </span>
-              <span className="swiper-card side next" onClick={selectNextScale}>
-                {SCALES[nextScaleId]?.label}
-              </span>
+
+          <div className="tuner-nav-actions">
+            <div className="sensitivity-control-group">
+              <button
+                type="button"
+                className={`sensitivity-pill-btn ${showSensitivityPopover ? 'active' : ''}`}
+                onClick={() => setShowSensitivityPopover(!showSensitivityPopover)}
+                title="Adjust microphone gate sensitivity"
+              >
+                <IconSliders size={14} />
+                <span>{decibelThreshold} dB</span>
+              </button>
+              {showSensitivityPopover && (
+                <div className="sensitivity-dropdown-bubble">
+                  <span className="bubble-label">Noise Sensitivity ({decibelThreshold} dB)</span>
+                  <input
+                    type="range"
+                    min="-75"
+                    max="-30"
+                    step="1"
+                    value={decibelThreshold}
+                    onChange={e => useGameStore.setState({ decibelThreshold: parseInt(e.target.value, 10) })}
+                  />
+                </div>
+              )}
             </div>
-            <button className="swiper-arrow" onClick={selectNextScale}>▶</button>
+
+            <button
+              type="button"
+              className="tuner-exit-btn"
+              onClick={() => {
+                stopPlayback();
+                setGameState('menu');
+              }}
+            >
+              <IconX size={16} />
+              <span>Done</span>
+            </button>
           </div>
+        </header>
 
-          <button className="cartoon-btn" onClick={() => setGameState('menu')}>Done</button>
+        {/* Model Selector Bar */}
+        <div className="tuner-model-bar">
+          <button
+            type="button"
+            className="tuner-arrow-btn"
+            onClick={selectPrevScale}
+            aria-label="Previous Model"
+          >
+            <IconChevronLeft size={18} />
+          </button>
+          <button
+            type="button"
+            className="tuner-model-trigger-btn"
+            onClick={() => setShowModelSelector(true)}
+            title="Switch Kalimba model"
+          >
+            <span className="trigger-icon">
+              <IconTuning size={16} />
+            </span>
+            <span className="trigger-title">{activeScaleMeta?.label || currentScaleId}</span>
+            <span className="trigger-caret">
+              <IconChevronDown size={16} />
+            </span>
+          </button>
+          <button
+            type="button"
+            className="tuner-arrow-btn"
+            onClick={selectNextScale}
+            aria-label="Next Model"
+          >
+            <IconChevronRight size={18} />
+          </button>
+          <button
+            type="button"
+            className={`tuner-flip-btn ${isTiersFlipped ? 'active' : ''}`}
+            onClick={() => toggleFlipTiers(currentScaleId)}
+            aria-pressed={isTiersFlipped}
+            title="Flip upper and lower tine rows"
+          >
+            <IconSwapVertical size={16} />
+            <span className="flip-btn-label">Flip Rows</span>
+          </button>
         </div>
-      </div>
 
-      <div className="tuner-dojo-board-unified">
-        {/* Main Column: The Smart Kalimba Instrument (Tuner + Board) */}
-        <div className="tuner-main-device-column">
-          <div className="kalimba-board-cartoon-unified">
-            {/* Tuner Screen & Floating Sidebar Row */}
+        <div className="tuner-dojo-board-unified">
+          <div className="tuner-main-device-column">
+            {/* Compact Precision Cent Meter Card */}
             <div className="tuner-screen-section-row">
-              {/* Integrated LED Tuner Screen */}
               <div className="led-tuner-container-integrated">
                 <div className="led-tuner-labels">
                   <span className="label-side">-50</span>
                   <span className="label-center">0</span>
                   <span className="label-side">+50</span>
                 </div>
+                <div className="cent-ruler-track" aria-hidden="true">
+                  <div className="cent-ruler-line" />
+                  <div className="cent-ruler-zero" />
+                  {detectedFreq > 0 && (
+                    <div
+                      className={`cent-ruler-bead ${tuningStatus}`}
+                      style={{ left: `${50 + Math.max(-50, Math.min(50, cents))}%` }}
+                    />
+                  )}
+                </div>
                 <div className="led-tuner-bars">
                   {Array.from({ length: 21 }).map((_, i) => {
                     let colorClass = 'green';
                     if (i <= 2 || i >= 18) colorClass = 'red';
                     else if ((i >= 3 && i <= 6) || (i >= 14 && i <= 17)) colorClass = 'orange';
-                    
                     if (i === 10) colorClass += ' center-bar';
-                    
+
                     const activeBarIndex = detectedFreq > 0 ? Math.max(0, Math.min(20, Math.round(cents / 5) + 10)) : -1;
                     const isActive = activeBarIndex === i;
                     return (
-                      <div 
-                        key={i} 
-                        className={`led-bar ${colorClass} ${isActive ? 'active' : ''}`}
-                      />
+                      <div key={i} className={`led-bar ${colorClass} ${isActive ? 'active' : ''}`} />
                     );
                   })}
                 </div>
                 <div className="led-tuner-status">
-                  {detectedFreq > 0 ? (
+                  {micStatus !== 'ready' ? (
+                    <div className="mic-prompt-box">
+                      {micStatus === 'initializing' ? (
+                        <p className="led-status-text waiting">STARTING MICROPHONE...</p>
+                      ) : (
+                        <>
+                          <p className="mic-prompt-msg">
+                            {micStatus === 'denied'
+                              ? 'Microphone permission blocked — allow mic access in your browser bar, then tap Retry.'
+                              : micError || 'Enable microphone to tune, or tap tines below to play'}
+                          </p>
+                          <button type="button" className="btn btn-primary" onClick={requestMic}>
+                            <IconMic size={16} />
+                            <span>{micStatus === 'denied' ? 'Retry Microphone' : 'Enable Microphone'}</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  ) : detectedFreq > 0 ? (
                     <div className={`readout-container ${tuningStatus}`}>
                       <div className="readout-row-top">
-                        <span className="note-display">
-                          {targetNoteName}
-                          <span className={`guidance-arrow-inline ${guidance.className}`}>
-                            {guidance.text.includes('DOWN') ? ' ⬇️' : guidance.text.includes('UP') ? ' ⬆️' : ' ✅'}
-                          </span>
-                        </span>
+                        <span className="note-display">{targetNoteName}</span>
                         <span className="hz-display">{detectedFreq.toFixed(1)} Hz</span>
-                        <span className="cents-display">({cents > 0 ? '+' : ''}{cents.toFixed(0)}¢)</span>
+                        <span className="cents-display">
+                          ({cents > 0 ? '+' : ''}
+                          {cents.toFixed(0)}¢)
+                        </span>
                       </div>
+                      <span className={`guidance-pill ${guidance.className}`}>
+                        {(guidance.dir === 'up' || guidance.dir === 'down') && <IconHammer size={13} />}
+                        {guidance.dir === 'up' && <IconArrowUp size={13} />}
+                        {guidance.dir === 'down' && <IconArrowDown size={13} />}
+                        {guidance.dir === 'ok' && <IconCheck size={13} />}
+                        <span>{guidance.text}</span>
+                      </span>
                     </div>
                   ) : (
-                    <div className="waiting-container">
-                      <p className="led-status-text waiting">WAITING</p>
-                    </div>
+                    <p className="led-status-text waiting">STILL WATER · PLUCK OR TAP A TINE</p>
                   )}
+                </div>
+                <div className="tuner-telemetry-strip">
+                  <span>{lanes.length} Tines</span>
+                  <span>{targetNoteName ? `Target ${targetNoteName}` : 'Auto Detect'}</span>
+                  <span>{detectedFreq > 0 ? `${detectedFreq.toFixed(1)} Hz` : '440 Hz Ref'}</span>
                 </div>
               </div>
 
-              {/* Compact Save Offset Button floating next to the screen box */}
               {selectedLane && (
-                <button className="save-btn-neon compact-save-float" onClick={handleSave}>
-                  SAVE OFFSET
+                <button type="button" className="btn btn-primary compact-save-float" onClick={handleSaveCalibration}>
+                  Save Offset ({selectedLane.note})
                 </button>
               )}
             </div>
 
-            {/* Kalimba Tines Row */}
-            {lanes.length > 0 ? (
-              <div className="kalimba-tines-row">
-                {lanes.map((l, i) => {
-                  const isTopRow = i % 2 === 1;
-                  const staggerOffsetPct = isTopRow ? -18 : 18;
-                  const heightPct = minMidi === maxMidi ? 65 : 72 - ((l.midi - minMidi) / midiRange) * 28 + staggerOffsetPct;
-                  const isActive = selectedNoteId === l.id;
-                  const isDetected = autoMidi === l.midi;
-                  
-                  // Compute tine-specific tuning color if detected
-                  let tineTuneStatus = '';
-                  if (isDetected && detectedFreq > 0) {
-                    const absCents = Math.abs(cents);
-                    if (absCents < 5) tineTuneStatus = 'in-tune';
-                    else if (absCents < 20) tineTuneStatus = 'close-tune';
-                    else tineTuneStatus = 'out-tune';
-                  }
+            {/* Extended Kalimba Acoustic Tray: Tines on top, smaller note capsules flying downward to the bottom */}
+            <div className="kalimba-stage-card extended-bottom">
+              <svg className="kalimba-soundhole-rosette" viewBox="0 0 240 240" aria-hidden="true">
+                <circle cx="120" cy="126" r="96" fill="none" stroke="currentColor" strokeWidth="0.8" strokeDasharray="5 4" opacity="0.22" />
+                <circle cx="120" cy="126" r="72" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.26" />
+                <circle cx="120" cy="126" r="46" fill="currentColor" fillOpacity="0.06" stroke="currentColor" strokeWidth="1.4" opacity="0.34" />
+                <circle cx="120" cy="126" r="32" fill="currentColor" fillOpacity="0.11" />
+              </svg>
+              {lanes.length > 0 ? (
+                <>
+                  <div className="kalimba-bridge-bar" />
+                  <div className="kalimba-tines-row">
+                    {lanes.map((l) => {
+                      const isTopRow = l.isUpperTier;
+                      const staggerOffsetPct = isTopRow ? -18 : 18;
+                      const heightPct =
+                        minMidi === maxMidi
+                          ? 65
+                          : 72 - ((l.midi - minMidi) / midiRange) * 28 + staggerOffsetPct;
+                      const isActive = selectedNoteId === l.id;
+                      const isDetected = autoMidi === l.midi || activeTapLaneId === l.id;
 
-                  return (
-                    <div 
-                      key={l.id}
-                      className={`kalimba-tine-wrapper ${isActive ? 'active' : ''} ${isDetected ? 'detected' : ''} ${tineTuneStatus}`}
-                      style={{ height: `${heightPct}%` }}
-                      onClick={() => setSelectedNoteId(selectedNoteId === l.id ? null : l.id)}
-                    >
-                      <div className="kalimba-tine-metal">
-                        <div className="kalimba-tine-highlight" />
-                      </div>
-                      <div className="kalimba-tine-label">
-                        <span className="note-name">{l.note}</span>
-                        {l.calibrationOffset !== 0 && (
-                          <span className="offset-badge">*{Math.round(l.calibrationOffset)}</span>
-                        )}
+                      let tineTuneStatus = '';
+                      if (autoMidi === l.midi && detectedFreq > 0) {
+                        const absCents = Math.abs(cents);
+                        if (absCents < 5) tineTuneStatus = 'in-tune';
+                        else if (absCents < 20) tineTuneStatus = 'close-tune';
+                        else tineTuneStatus = 'out-tune';
+                      } else if (activeTapLaneId === l.id) {
+                        tineTuneStatus = 'in-tune';
+                      }
 
-                        {/* Waterfall Roll Container */}
-                        <div className="waterfall-lane-container">
-                          {waterfallBlocks
-                            .filter(b => b.laneId === l.id)
-                            .map(b => (
-                              <div key={b.id} className={`waterfall-block ${b.colorClass}`} />
-                            ))
-                          }
+                      const laneNotes = rollNotes.filter(n => n.laneIndex === l.laneIndex);
+
+                      return (
+                        <div
+                          key={l.id}
+                          className={`kalimba-tine-wrapper ${isActive ? 'active' : ''} ${
+                            isDetected ? 'detected' : ''
+                          } ${tineTuneStatus}`}
+                          style={{
+                            height: `${heightPct}%`,
+                            maxWidth: `${maxTineWidthPx}px`
+                          }}
+                          onClick={() => handleTineClick(l)}
+                        >
+                          <div className="kalimba-tine-metal" style={{ width: `${metalWidthPx}px` }}>
+                            <div className="kalimba-tine-highlight" />
+                          </div>
+                          {isDetected && (
+                            <div className="tine-ripples" aria-hidden="true">
+                              <span className="tine-ripple" />
+                              <span className="tine-ripple second" />
+                            </div>
+                          )}
+                          <div className="kalimba-tine-label">
+                            <span className="note-name" style={{ fontSize: `${noteFontSizeRem}rem` }}>
+                              {l.note}
+                            </span>
+                            {l.calibrationOffset !== 0 && (
+                              <span className="offset-badge">*{Math.round(l.calibrationOffset)}</span>
+                            )}
+
+                            {/* Small rounded note capsules flying downward underneath each tine */}
+                            <div className="waterfall-lane-container extended">
+                              {laneNotes.map(b => {
+                                const ageSec = rollClockSec - b.rollTime;
+                                const topPx = 6 + ageSec * PIXELS_PER_SEC;
+                                if (topPx < -10 || topPx > 1200) return null;
+                                return (
+                                  <div
+                                    key={b.id}
+                                    className={`waterfall-block ${b.tuneStatusClass}`}
+                                    style={{ top: `${topPx}px` }}
+                                    title={b.noteName}
+                                  />
+                                );
+                              })}
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="empty-board-message">
-                <p>Your custom board is empty! 🪹</p>
-                <p className="subtext">Add notes using the editor on the right or record a plucked tone to get started.</p>
-              </div>
-            )}
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <div className="empty-board-message">
+                  <p>Your custom board is empty</p>
+                  <p className="subtext">
+                    Add notes using the Custom Tine Builder or record a plucked note to get started.
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
 
-        {/* Side Column: Custom Tine Builder (Only if scale is Custom) */}
-        {currentScaleId === 'custom' && (
-          <div className="tuner-side-column">
-            <div className="custom-editor-panel">
-              <div className="editor-title">🛠️ Custom Tine Builder</div>
-              
-              <div className="editor-row">
-                <button 
-                  className="editor-btn record-btn"
-                  disabled={!detectedFreq || detectedFreq < 30}
-                  onClick={() => {
-                    if (autoMidi) {
-                      addCustomNote(autoMidi, midiToNoteName(autoMidi));
-                    }
-                  }}
-                >
-                  🎙️ Record Played Note ({autoMidi ? midiToNoteName(autoMidi) : 'No Tone'})
-                </button>
+          {/* Side Rail: Melody Playback / Save / Share + Custom Tine Builder */}
+          <aside className="tuner-side-rail">
+            <div className="side-rail-card">
+              <div className="side-rail-header">
+                <span className="side-rail-title">Melody Notes</span>
+                <span className={`roll-status-chip ${isRolling || isPlayingBack ? 'live' : ''}`}>
+                  {isPlayingBack
+                    ? 'Playing'
+                    : isRolling
+                      ? 'Flowing'
+                      : rollNotes.length > 0
+                        ? `Held (${rollNotes.length})`
+                        : 'Ready'}
+                </span>
               </div>
 
-              <div className="editor-row">
-                <div className="manual-selector">
-                  <select id="note-pitch-select" className="cartoon-mini-select" defaultValue="60">
-                    {Array.from({ length: 48 }, (_, i) => i + 40).map(m => (
-                      <option key={m} value={m}>{midiToNoteName(m)} (Midi {m})</option>
-                    ))}
-                  </select>
-                  <button 
-                    className="editor-btn add-btn"
+              <div className="side-rail-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={rollNotes.length === 0}
+                  onClick={handleTogglePlayback}
+                >
+                  {isPlayingBack ? <IconPause size={15} /> : <IconPlay size={15} />}
+                  <span>{isPlayingBack ? 'Stop' : 'Play'}</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={rollNotes.length === 0}
+                  onClick={() => setShowSaveSongBar(v => !v)}
+                >
+                  <IconUpload size={15} />
+                  <span>Save Song</span>
+                </button>
+                {rollNotes.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-danger-subtle"
                     onClick={() => {
-                      const sel = document.getElementById('note-pitch-select');
-                      if (sel) {
-                        const m = parseInt(sel.value);
-                        addCustomNote(m, midiToNoteName(m));
+                      stopPlayback();
+                      setRollNotes([]);
+                      rollClockRef.current = 0;
+                      setRollClockSec(0);
+                      setIsRolling(false);
+                    }}
+                    aria-label="Clear notes"
+                    title="Clear notes"
+                  >
+                    <IconTrash size={15} />
+                  </button>
+                )}
+              </div>
+
+              {showSaveSongBar && (
+                <div className="roll-save-bar">
+                  <input
+                    type="text"
+                    className="studio-input"
+                    maxLength={40}
+                    placeholder="Song name to save & share..."
+                    value={songTitleInput}
+                    onChange={e => setSongTitleInput(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && handleSaveAndShareSong()}
+                  />
+                  <button type="button" className="btn btn-primary" onClick={handleSaveAndShareSong}>
+                    Save &amp; Share
+                  </button>
+                </div>
+              )}
+
+              {songSavedToast && <div className="studio-inline-toast">{songSavedToast}</div>}
+            </div>
+
+            {currentScaleId === 'custom' && (
+              <div className="custom-editor-panel">
+                <div className="editor-title">Custom Tine Builder</div>
+
+                <div className="editor-row">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={!detectedFreq || detectedFreq < 30}
+                    onClick={() => {
+                      if (autoMidi) {
+                        addCustomNote(autoMidi, midiToNoteName(autoMidi));
                       }
                     }}
                   >
-                    ➕ Add Note
+                    <IconMic size={16} />
+                    <span>Record Played Note ({autoMidi ? midiToNoteName(autoMidi) : 'No Tone'})</span>
                   </button>
                 </div>
-              </div>
 
-              {selectedLane && (
-                <div className="editor-row selected-actions">
-                  <span className="editor-note-tag">Selected: {selectedLane.note}</span>
-                  <div className="btn-group">
-                    <button 
-                      className="editor-btn arrow-btn"
-                      onClick={() => moveCustomNote(selectedLane.id, -1)}
-                    >
-                      ⬅️ Move Left
-                    </button>
-                    <button 
-                      className="editor-btn arrow-btn"
-                      onClick={() => moveCustomNote(selectedLane.id, 1)}
-                    >
-                      ➡️ Move Right
-                    </button>
-                    <button 
-                      className="editor-btn delete-btn"
+                <div className="editor-row">
+                  <div className="manual-selector">
+                    <select id="note-pitch-select" className="studio-select" defaultValue="60">
+                      {Array.from({ length: 48 }, (_, i) => i + 40).map(m => (
+                        <option key={m} value={m}>
+                          {midiToNoteName(m)} (MIDI {m})
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
                       onClick={() => {
-                        removeCustomNote(selectedLane.id);
-                        setSelectedNoteId(null);
+                        const sel = document.getElementById('note-pitch-select');
+                        if (sel) {
+                          const m = parseInt(sel.value, 10);
+                          addCustomNote(m, midiToNoteName(m));
+                        }
                       }}
                     >
-                      🗑️ Delete
+                      <IconPlus size={16} />
+                      <span>Add Note</span>
                     </button>
                   </div>
                 </div>
-              )}
-            </div>
-          </div>
-        )}
+
+                {selectedLane && (
+                  <div className="editor-row selected-actions">
+                    <span className="editor-note-tag">
+                      Selected: {selectedLane.note} ({selectedLane.isUpperTier ? 'Upper' : 'Lower'} row)
+                    </span>
+                    <div className="btn-group">
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => moveCustomNote(selectedLane.id, -1)}
+                      >
+                        <IconChevronLeft size={15} />
+                        <span>Left</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => moveCustomNote(selectedLane.id, 1)}
+                      >
+                        <span>Right</span>
+                        <IconChevronRight size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => toggleCustomNoteTier(selectedLane.id)}
+                      >
+                        <IconSwapVertical size={15} />
+                        <span>Swap Up / Down</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-danger-subtle"
+                        onClick={() => {
+                          removeCustomNote(selectedLane.id);
+                          setSelectedNoteId(null);
+                        }}
+                      >
+                        <IconTrash size={15} />
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Save Custom Tuning as Named Instrument */}
+                <div className="editor-row custom-save-instrument-row">
+                  <span className="editor-note-tag">Save as My Instrument</span>
+                  <div className="manual-selector">
+                    <input
+                      type="text"
+                      className="studio-input"
+                      maxLength={32}
+                      placeholder="Instrument name (e.g. Evening 9)"
+                      value={customInstName}
+                      onChange={e => setCustomInstName(e.target.value)}
+                      onKeyDown={e => e.key === 'Enter' && handleSaveCustomInstrument()}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      disabled={lanes.length === 0 || !customInstName.trim()}
+                      onClick={handleSaveCustomInstrument}
+                    >
+                      <IconCheck size={15} />
+                      <span>Save Instrument</span>
+                    </button>
+                  </div>
+                  {instSavedToast && <div className="studio-inline-toast">{instSavedToast}</div>}
+                </div>
+              </div>
+            )}
+          </aside>
+        </div>
       </div>
+
+      <ModelSelectorModal
+        isOpen={showModelSelector}
+        onClose={() => setShowModelSelector(false)}
+        currentScaleId={currentScaleId}
+        onSelectScale={handleScaleChange}
+      />
     </div>
   );
 }

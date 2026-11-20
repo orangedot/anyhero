@@ -1,148 +1,228 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import useGameStore from '../../store/gameStore';
 import useTunerStore from '../../store/tunerStore';
+import { usePlayerStore } from '../../store/playerStore';
 import { loadMidiSong } from '../../utils/midiLoader';
 import { SCALES } from '../../utils/scales';
 import { v4 as uuidv4 } from 'uuid';
+import ModelSelectorModal from './ModelSelectorModal';
+import ModalDialog from './ModalDialog';
+import {
+  IconPlay,
+  IconPause,
+  IconRotateCcw,
+  IconX,
+  IconTuning,
+  IconMic,
+  IconMicOff,
+  IconChevronDown
+} from './Icons';
 
-const LANE_COLORS = [
-  '#ff4757', // Red
-  '#54a0ff', // Blue
-  '#2ed573', // Green
-  '#ffa502', // Orange
-  '#9b59b6', // Purple
-  '#ff6b81', // Pink
-  '#1dd1a1'  // Teal
+const SPEEDS = [
+  { value: 6, label: 'Slow' },
+  { value: 10, label: 'Normal' },
+  { value: 15, label: 'Fast' },
+  { value: 20, label: 'Pro' }
 ];
 
-const SONGS = [
-  { label: '🎲 Random Jam', url: 'random' },
-  { label: '🔔 Frère Jacques', url: '/frere_jaques_kalimba.mid' },
-  { label: '🧱 Tetris Theme', url: '/tetris_kalimba.mid' },
-  { label: '🍃 Animal Crossing', url: '/animal_crossing_kalimba.mid' },
-  { label: '🦖 Jurassic Park', url: '/jurassic_park_kalimba_double.mid' },
-  { label: '👑 Bohemian Rhapsody', url: '/Queen - Bohemian Rhapsody.mid' }
-];
+const ACOUSTIC_COLORS = ['#4fa39b', '#e0a526', '#df644d', '#7b96c9', '#a785b0'];
+
+function buildRandomSong(lanes) {
+  const notes = [];
+  let time = 2.0;
+  for (let i = 0; i < 50; i++) {
+    const lane = lanes[Math.floor(Math.random() * lanes.length)];
+    notes.push({
+      id: uuidv4(),
+      laneIndex: lane.laneIndex,
+      midi: lane.midi,
+      time,
+      duration: 0.5,
+      color: ACOUSTIC_COLORS[lane.laneIndex % ACOUSTIC_COLORS.length]
+    });
+    time += Math.random() > 0.7 ? 0.5 : 0.25;
+  }
+  return { notes, duration: time + 2 };
+}
+
+function ReadyOverlay({ songTime, instrumentLabel, mic, micStatus, onEnableMic }) {
+  const count = Math.ceil(-songTime);
+  return (
+    <div className="ready-overlay">
+      <div className="ready-card">
+        <span className="ready-instrument">
+          <IconTuning size={16} />
+          <span>{instrumentLabel}</span>
+        </span>
+        <span className="ready-count" key={count}>
+          {count}
+        </span>
+        {micStatus !== 'ready' ? (
+          <button type="button" className="ready-mic-btn" onClick={onEnableMic}>
+            <IconMicOff size={15} />
+            <span>{micStatus === 'initializing' ? 'Starting mic...' : 'Mic off — Tap to enable'}</span>
+          </button>
+        ) : (
+          <span className={`ready-mic ${mic ? 'on' : ''}`}>
+            <IconMic size={15} />
+            <span>{mic ? 'Hearing your kalimba' : 'Pluck a tine to test your mic'}</span>
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function HUD() {
-  const { score, combo, health, currentSongUrl, scrollSpeed, playedMidi } = useGameStore();
-  const setGameState = useGameStore(s => s.actions.setGameState);
-  const startGame = useGameStore(s => s.actions.startGame);
-  const { setScrollSpeed } = useGameStore(s => s.actions);
-  
-  const { currentScaleId, setScale, getActiveLanes } = useTunerStore();
-  const lanes = getActiveLanes();
+  const score = useGameStore(s => s.score);
+  const combo = useGameStore(s => s.combo);
+  const gameState = useGameStore(s => s.gameState);
+  const songTime = useGameStore(s => s.songTime);
+  const currentSongUrl = useGameStore(s => s.currentSongUrl);
+  const scrollSpeed = useGameStore(s => s.scrollSpeed);
+  const micStatus = useGameStore(s => s.micStatus);
+  const micActive = useGameStore(s => (s.activeFreqs || []).length > 0);
+  const { setGameState, startGame, pauseGame, resumeGame, replaySong, setScrollSpeed, requestMic } =
+    useGameStore(s => s.actions);
 
-  const [isOpen, setIsOpen] = useState(false);
+  const currentScaleId = useTunerStore(s => s.currentScaleId);
+  const setScale = useTunerStore(s => s.setScale);
+  const getScaleInfo = useTunerStore(s => s.getScaleInfo);
+  const updateProfile = usePlayerStore(s => s.actions.updateProfile);
+
+  const [showModelSelector, setShowModelSelector] = useState(false);
+  const isPaused = gameState === 'paused';
+  const instrumentLabel = getScaleInfo(currentScaleId)?.label || currentScaleId;
+
+  // Spacebar toggles play/pause while playing or paused (ignoring text inputs / open model sheet)
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.code !== 'Space' || showModelSelector) return;
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      e.preventDefault();
+      if (gameState === 'playing') pauseGame();
+      else if (gameState === 'paused') resumeGame();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [gameState, pauseGame, resumeGame, showModelSelector]);
 
   const handleScaleChange = async (newScaleId) => {
     setScale(newScaleId);
-    const updatedLanes = useTunerStore.getState().getActiveLanes();
-    if (currentSongUrl && currentSongUrl !== 'random') {
-      const songData = await loadMidiSong(currentSongUrl, updatedLanes);
+    if (SCALES[newScaleId]?.label) updateProfile({ favoriteScale: SCALES[newScaleId].label });
+    const lanes = useTunerStore.getState().getActiveLanes();
+    if (currentSongUrl && currentSongUrl !== 'random' && currentSongUrl.startsWith('/')) {
+      const songData = await loadMidiSong(currentSongUrl, lanes);
       startGame(songData, currentSongUrl);
     } else {
-      playRandom(updatedLanes);
+      startGame(buildRandomSong(lanes), 'random');
     }
-  };
-
-  const handleSongChange = async (url) => {
-    if (url === 'random') {
-      playRandom(lanes);
-    } else {
-      const songData = await loadMidiSong(url, lanes);
-      startGame(songData, url);
-    }
-  };
-
-  const playRandom = (activeLanes) => {
-    const notes = [];
-    let time = 2.0;
-    const count = 50;
-    for (let i = 0; i < count; i++) {
-      const lane = activeLanes[Math.floor(Math.random() * activeLanes.length)];
-      notes.push({
-        id: uuidv4(),
-        laneIndex: lane.laneIndex,
-        midi: lane.midi,
-        time: time,
-        duration: 0.5,
-        color: `hsl(${Math.random() * 360}, 80%, 60%)`
-      });
-      time += Math.random() > 0.7 ? 0.5 : 0.25; 
-    }
-    startGame({ notes, duration: time + 2 }, 'random');
   };
 
   return (
-    <div className="hud-overlay-neon">
+    <div className="hud-overlay">
       <div className="hud-top-bar">
-        {/* Neon Score Container */}
         <div className="hud-score-container">
-          <span className="hud-score-label">SCORE</span>
+          <span className="hud-score-label">Score</span>
           <span className="hud-score-value">{score.toLocaleString()}</span>
         </div>
-
-        {/* Center Header with Title and Stop Capsule */}
-        <div className="hud-center-header">
-          <span className="hud-header-title">KALIMBA HERO</span>
-          <button className="hud-btn-stop-capsule" onClick={() => setGameState('menu')}>STOP</button>
-        </div>
-
-        {/* Floating Controls (Top Right) */}
-        <div className="hud-floating-controls">
-          <button className="hud-toggle-btn-neon" onClick={() => setIsOpen(!isOpen)}>
-            ⚙️ {isOpen ? 'Close' : 'Quick Menu'}
+        <div className="hud-right-actions">
+          <button
+            type="button"
+            className="hud-pause-btn"
+            onClick={isPaused ? resumeGame : pauseGame}
+            aria-label={isPaused ? 'Resume' : 'Pause'}
+          >
+            {isPaused ? <IconPlay size={18} /> : <IconPause size={18} />}
           </button>
-          
-          {isOpen && (
-            <div className="hud-dropdown-menu-neon">
-              <div className="menu-item-neon">
-                <label>🎵 Song</label>
-                <select 
-                  value={currentSongUrl || 'random'} 
-                  onChange={e => handleSongChange(e.target.value)}
-                >
-                  {SONGS.map(s => (
-                    <option key={s.url} value={s.url}>{s.label}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="menu-item-neon">
-                <label>🎋 Scale</label>
-                <select 
-                  value={currentScaleId} 
-                  onChange={e => handleScaleChange(e.target.value)}
-                >
-                  {Object.keys(SCALES).map(id => (
-                    <option key={id} value={id}>{SCALES[id].label}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="menu-item-neon">
-                <label>⚡ Speed (Difficulty)</label>
-                <select 
-                  value={scrollSpeed || 10} 
-                  onChange={e => setScrollSpeed(parseInt(e.target.value))}
-                >
-                  <option value={6}>🐢 Slow</option>
-                  <option value={10}>🧑‍✈️ Normal</option>
-                  <option value={15}>⚡ Fast</option>
-                  <option value={20}>🔥 Extreme</option>
-                </select>
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
-      {combo > 5 && (
-        <div className="combo-splash-neon">
-          {combo}x COMBO!
-        </div>
+      {combo > 5 && !isPaused && <div className="combo-pill">{combo}x Combo</div>}
+
+      {songTime < 0 && !isPaused && (
+        <ReadyOverlay
+          songTime={songTime}
+          instrumentLabel={instrumentLabel}
+          mic={micActive}
+          micStatus={micStatus}
+          onEnableMic={requestMic}
+        />
       )}
+
+      <ModalDialog
+        isOpen={isPaused}
+        onClose={resumeGame}
+        titleId="pause-dialog-title"
+        variant="sheet"
+        className="pause-sheet"
+      >
+        <div className="sheet-drag-handle" />
+        <div className="dialog-header">
+          <div className="dialog-title-wrap">
+            <h3 id="pause-dialog-title">Paused</h3>
+          </div>
+          <button type="button" className="btn-icon" onClick={resumeGame} aria-label="Resume">
+            <IconX size={18} />
+          </button>
+        </div>
+
+        <div className="dialog-scroll-body">
+          <div className="pause-actions">
+            <button type="button" className="btn btn-primary" onClick={resumeGame}>
+              <IconPlay size={16} />
+              <span>Resume</span>
+            </button>
+            <div className="pause-row">
+              <button type="button" className="btn btn-secondary" onClick={replaySong}>
+                <IconRotateCcw size={15} />
+                <span>Restart</span>
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={() => setGameState('menu')}>
+                <IconX size={15} />
+                <span>Quit</span>
+              </button>
+            </div>
+          </div>
+
+          <span className="pause-label">Instrument</span>
+          <button
+            type="button"
+            className="avatar-scale-picker-btn"
+            onClick={() => setShowModelSelector(true)}
+          >
+            <span className="scale-picker-left">
+              <IconTuning size={16} />
+              <span className="scale-picker-name">{instrumentLabel}</span>
+            </span>
+            <span className="change-hint">
+              Change <IconChevronDown size={13} />
+            </span>
+          </button>
+
+          <span className="pause-label">Tempo Speed</span>
+          <div className="speed-pills-row">
+            {SPEEDS.map(s => (
+              <button
+                key={s.value}
+                type="button"
+                className={`speed-pill ${scrollSpeed === s.value ? 'active' : ''}`}
+                onClick={() => setScrollSpeed(s.value)}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </ModalDialog>
+
+      <ModelSelectorModal
+        isOpen={showModelSelector}
+        onClose={() => setShowModelSelector(false)}
+        currentScaleId={currentScaleId}
+        onSelectScale={handleScaleChange}
+      />
     </div>
   );
 }

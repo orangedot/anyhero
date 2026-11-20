@@ -7,10 +7,11 @@ import HUD from './components/dom/HUD';
 import useGameStore from './store/gameStore';
 import { usePitchDetector } from './hooks/usePitchDetector';
 import { useGameLoop } from './hooks/useGameLoop';
+import { IconRotateCcw, IconMusic, IconStar, IconHankoSeal } from './components/dom/Icons';
 
 function GameController() {
-  useGameLoop(); 
-  return null; 
+  useGameLoop();
+  return null;
 }
 
 function SongSummaryOverlay() {
@@ -21,11 +22,11 @@ function SongSummaryOverlay() {
     let start = 0;
     const end = score;
     if (end === 0) return;
-    const duration = 1200; // Count-up speed (1.2s total)
+    const duration = 900;
     const stepTime = Math.max(Math.floor(duration / (end / 100 || 1)), 16);
-    
+
     const timer = setInterval(() => {
-      start += Math.ceil(end / 40);
+      start += Math.ceil(end / 35);
       if (start >= end) {
         setDisplayedScore(end);
         clearInterval(timer);
@@ -37,109 +38,71 @@ function SongSummaryOverlay() {
     return () => clearInterval(timer);
   }, [score]);
 
-  // Determine Grade details
   let grade = 'C';
-  let comment = 'PLUCK ON! 🎋';
-  let colorClass = 'grade-c';
+  let comment = 'First Ripples';
   let stars = 1;
 
   if (score >= 10000) {
     grade = 'S';
-    comment = 'SYNTH GOD! 👑';
-    colorClass = 'grade-s';
+    comment = 'Master Marbler';
     stars = 3;
   } else if (score >= 7000) {
     grade = 'A';
-    comment = 'GRID RUNNER! ⚡';
-    colorClass = 'grade-a';
+    comment = 'Clear Resonance';
     stars = 3;
   } else if (score >= 4000) {
     grade = 'B';
-    comment = 'CHILL VIBER! 🌴';
-    colorClass = 'grade-b';
+    comment = 'Steady Cadence';
     stars = 2;
-  } else {
-    grade = 'C';
-    comment = 'PLUCK ON! 🎋';
-    colorClass = 'grade-c';
-    stars = 1;
   }
 
   return (
-    <div className="summary-overlay-neon">
-      {/* Happiness Confetti */}
-      <div className="confetti-container">
-        {Array.from({ length: 45 }).map((_, i) => (
-          <div 
-            key={i} 
-            className="confetti-piece" 
-            style={{
-              left: `${Math.random() * 100}%`,
-              backgroundColor: ['#ff007f', '#00ffcc', '#ffa502', '#54a0ff', '#2ed573'][i % 5],
-              animationDelay: `${Math.random() * 2}s`,
-              animationDuration: `${1.2 + Math.random() * 1.5}s`
-            }} 
-          />
-        ))}
-      </div>
+    <div className="summary-overlay">
+      <div className="summary-card">
+        <span className="summary-eyebrow">Print Pulled · Session Complete</span>
 
-      <div className="results-arcade-terminal">
-        {/* Terminal Header Decoration */}
-        <div className="terminal-header-line">
-          <span className="terminal-scanner-dot" />
-          <span className="terminal-label">SYSTEM_COMPILATION_COMPLETE</span>
-        </div>
-
-        {/* Grade & Comments row */}
-        <div className="results-rank-row">
-          <div className="rank-container">
-            <span className="rank-label">RATING</span>
-            <span className={`rank-value-neon ${colorClass}`}>{grade}</span>
+        <div className="summary-rank-row">
+          <div className="summary-grade-badge">
+            <IconHankoSeal label={grade} size={52} />
           </div>
-          <div className="rank-comment-box">
-            <span className="comment-sub">PERFORMANCE</span>
-            <span className="comment-main">{comment}</span>
+          <div className="summary-performance">
+            <span className="summary-performance-label">Resonance Impression</span>
+            <h2 className="summary-performance-title">{comment}</h2>
           </div>
         </div>
 
-        {/* Vector SVG Neon Stars */}
-        <div className="retro-stars-box">
-          {Array.from({ length: 3 }).map((_, i) => {
-            const isActive = i < stars;
-            return (
-              <svg 
-                key={i}
-                className={`retro-svg-star ${isActive ? 'active' : 'inactive'}`}
-                viewBox="0 0 24 24"
-                style={{ animationDelay: `${0.3 + i * 0.2}s` }}
-              >
-                <path d="M12 .587l3.668 7.431 8.2 1.191-5.934 5.787 1.4 8.168L12 18.896l-7.334 3.857 1.4-8.168L.132 9.209l8.2-1.191L12 .587z"/>
-              </svg>
-            );
-          })}
+        <div className="summary-stars-row" aria-label={`${stars} of 3 ink blooms`}>
+          {Array.from({ length: 3 }).map((_, i) => (
+            <IconStar
+              key={i}
+              size={28}
+              filled={i < stars}
+              className={`summary-star ${i < stars ? 'active' : ''}`}
+            />
+          ))}
         </div>
 
-        {/* Score Readout Display */}
-        <div className="terminal-score-readout">
-          <span className="terminal-score-title">SCORE_RECORDED</span>
-          <span className="terminal-score-number">{displayedScore.toLocaleString()}</span>
+        <div className="summary-score-box">
+          <span className="summary-score-label">Resonance Score</span>
+          <span className="summary-score-value">{displayedScore.toLocaleString()}</span>
         </div>
 
-        {/* Cyberpunk Interactive Buttons */}
-        <div className="terminal-buttons-layout">
-          <button 
-            className="cyber-btn replay"
+        <div className="summary-actions">
+          <button
+            type="button"
+            className="btn btn-primary"
             onClick={() => useGameStore.getState().actions.replaySong()}
           >
-            <span className="btn-tag">//01</span>
-            <span className="btn-text">REPLAY</span>
+            <IconRotateCcw size={16} />
+            <span>Pull Print Again</span>
           </button>
-          <button 
-            className="cyber-btn select"
+          <button
+            type="button"
+            className="btn btn-secondary"
             onClick={() => useGameStore.getState().actions.setGameState('menu')}
           >
-            <span className="btn-tag">//02</span>
-            <span className="btn-text">CHOOSE SONG</span>
+            <IconMusic size={16} />
+            <span>Return to Bench</span>
           </button>
         </div>
       </div>
@@ -151,15 +114,17 @@ export default function App() {
   const gameState = useGameStore(s => s.gameState);
   const setCurrentPitch = useGameStore(s => s.actions.setCurrentPitch);
 
-  // Global Listeners
-  usePitchDetector((freq, activeFreqs) => {
+  usePitchDetector((freq, activeFreqs, dominantDb, topPeaks) => {
     setCurrentPitch(freq);
-    useGameStore.setState({ activeFreqs: activeFreqs || [] });
+    useGameStore.setState({
+      activeFreqs: activeFreqs || [],
+      currentPitchDb: dominantDb ?? -100,
+      activePeaks: topPeaks || []
+    });
   });
 
   return (
     <div className="app-container">
-      {/* 3D Layer */}
       <div className="canvas-layer">
         <Canvas camera={{ position: [0, 8, 10], fov: 50 }}>
           <GameController />
@@ -167,11 +132,10 @@ export default function App() {
         </Canvas>
       </div>
 
-      {/* UI Layer */}
       <div className="ui-layer">
         {gameState === 'menu' && <Menu />}
         {gameState === 'tuning' && <Tuner />}
-        {gameState === 'playing' && <HUD />}
+        {(gameState === 'playing' || gameState === 'paused') && <HUD />}
         {gameState === 'summary' && <SongSummaryOverlay />}
       </div>
     </div>
