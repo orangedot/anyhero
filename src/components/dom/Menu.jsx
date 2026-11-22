@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import useGameStore from '../../store/gameStore';
-import useTunerStore, { SCALES } from '../../store/tunerStore';
+import useTunerStore from '../../store/tunerStore';
 import { loadMidiSong } from '../../utils/midiLoader';
+import { BUILTIN_SONGS, getSongFitForLanes, getSyncSongFitForLanes } from '../../utils/songsCatalog';
+import { playSongPreview, stopSongPreview } from '../../utils/kalimbaAudio';
 import { v4 as uuidv4 } from 'uuid';
 import { usePlayerStore } from '../../store/playerStore';
 import { getAvatarSvg } from '../../utils/avatarUtils';
@@ -13,6 +15,7 @@ import ModelSelectorModal from './ModelSelectorModal';
 import {
   IconMusic,
   IconPlay,
+  IconPause,
   IconChevronDown,
   IconChevronRight,
   IconHome,
@@ -21,34 +24,69 @@ import {
   IconUser,
   IconSun,
   IconMoon,
-  IconHankoSeal
+  IconHankoSeal,
+  IconMic,
+  IconSliders
 } from './Icons';
 
-const SONGS = [
-  { id: 'frere', label: 'Frère Jacques', hint: 'Gentle · Easy', url: '/frere_jaques_kalimba.mid' },
-  { id: 'tetris', label: 'Tetris Theme', hint: 'Rhythmic · Medium', url: '/tetris_kalimba.mid' },
-  { id: 'animal', label: 'Animal Crossing', hint: 'Pastoral · Medium', url: '/animal_crossing_kalimba.mid' },
-  { id: 'jurassic', label: 'Jurassic Park', hint: 'Harmonic · Double tine', url: '/jurassic_park_kalimba_double.mid' },
-  { id: 'bohemian', label: 'Bohemian Rhapsody', hint: 'Ballad · Hard', url: '/Queen - Bohemian Rhapsody.mid' },
-  { id: 'random', label: 'Random Jam', hint: 'Free Water · Instant', url: 'random' }
+const SPEEDS = [
+  { value: 5, midiSpeed: 0.35, label: '0.35× Learn' },
+  { value: 7, midiSpeed: 0.55, label: '0.55× Slow' },
+  { value: 10, midiSpeed: 1.0, label: '1× Normal' },
+  { value: 14, midiSpeed: 1.15, label: '1.15× Fast' },
+  { value: 18, midiSpeed: 1.3, label: '1.3× Pro' }
 ];
 
-const SPEEDS = [
-  { value: 4, label: 'Practice' },
-  { value: 6, label: 'Slow' },
-  { value: 10, label: 'Normal' },
-  { value: 15, label: 'Fast' },
-  { value: 20, label: 'Pro' }
-];
+const DIFFICULTY_FILTERS = ['All', 'Fits My Kalimba', 'Easy', 'Medium', 'Hard'];
+const INITIAL_VISIBLE_SONGS = 25;
+
+function getSongDifficulty(song) {
+  if (song?.difficulty) return song.difficulty;
+  const text = `${song?.hint || ''} ${(song?.tags || []).join(' ')}`;
+  if (/hard/i.test(text)) return 'Hard';
+  if (/medium/i.test(text)) return 'Medium';
+  return 'Easy';
+}
 
 const ACOUSTIC_COLORS = ['#4fa39b', '#e0a526', '#df644d', '#7b96c9', '#a785b0'];
 
+function buildRandomNotes(lanes) {
+  const notes = [];
+  let time = 2.0;
+  for (let i = 0; i < 50; i++) {
+    const lane = lanes[Math.floor(Math.random() * lanes.length)];
+    notes.push({
+      id: uuidv4(),
+      laneIndex: lane.laneIndex,
+      midi: lane.midi,
+      time,
+      duration: 0.5,
+      color: ACOUSTIC_COLORS[lane.laneIndex % ACOUSTIC_COLORS.length]
+    });
+    time += Math.random() > 0.7 ? 0.5 : 0.25;
+  }
+  return { notes, duration: time + 2 };
+}
+
 export default function Menu() {
-  const setGameState = useGameStore(s => s.actions.setGameState);
-  const startGame = useGameStore(s => s.actions.startGame);
-  const requestMic = useGameStore(s => s.actions.requestMic);
+  const {
+    setGameState,
+    startGame,
+    requestMic,
+    setScrollSpeed,
+    setMidiSpeed,
+    setDecibelThreshold,
+    setLastPlayedSong,
+    toggleDemoMode
+  } = useGameStore(s => s.actions);
   const scrollSpeed = useGameStore(s => s.scrollSpeed || 10);
-  const setScrollSpeed = useGameStore(s => s.actions.setScrollSpeed);
+  const midiSpeed = useGameStore(s => s.midiSpeed || 1.0);
+  const lastPlayedSong = useGameStore(s => s.lastPlayedSong);
+  const demoMode = useGameStore(s => s.demoMode);
+  const micStatus = useGameStore(s => s.micStatus);
+  const currentPitchDb = useGameStore(s => s.currentPitchDb ?? -100);
+  const decibelThreshold = useGameStore(s => s.decibelThreshold ?? -55);
+
   const currentScaleId = useTunerStore(s => s.currentScaleId);
   const setScale = useTunerStore(s => s.setScale);
   const getScaleInfo = useTunerStore(s => s.getScaleInfo);
@@ -58,14 +96,103 @@ export default function Menu() {
   const updateProfile = usePlayerStore(s => s.actions.updateProfile);
   const { resolvedTheme, toggleTheme } = useTheme();
 
-  const [selectedSongId, setSelectedSongId] = useState('frere');
+  const [selectedSongId, setSelectedSongId] = useState(
+    () => lastPlayedSong?.id || BUILTIN_SONGS[0].id
+  );
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [difficultyFilter, setDifficultyFilter] = useState('All');
+  const [visibleLimit, setVisibleLimit] = useState(INITIAL_VISIBLE_SONGS);
+  const [fitMap, setFitMap] = useState({});
+  const fitCacheRef = useRef({ sig: '', map: {} });
   const [loading, setLoading] = useState(false);
+  const [isPreviewing, setIsPreviewing] = useState(false);
   const [showPlayerBoard, setShowPlayerBoard] = useState(false);
   const [showSongLibrary, setShowSongLibrary] = useState(false);
   const [showAvatarCreator, setShowAvatarCreator] = useState(false);
   const [showModelSelector, setShowModelSelector] = useState(false);
 
-  const selectedSong = SONGS.find(s => s.id === selectedSongId) || SONGS[0];
+  // Debounce search query and reset pagination on filter change
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchQuery.trim().toLowerCase());
+      setVisibleLimit(INITIAL_VISIBLE_SONGS);
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const filteredSongs = useMemo(() => {
+    return BUILTIN_SONGS.filter((s) => {
+      if (difficultyFilter === 'Fits My Kalimba') {
+        const fit = fitMap[s.id];
+        if (!fit || fit.exactPct < 80) return false;
+      } else if (difficultyFilter !== 'All' && getSongDifficulty(s) !== difficultyFilter) {
+        return false;
+      }
+      if (debouncedQuery) {
+        const hay = `${s.label} ${s.hint || ''} ${(s.tags || []).join(' ')}`.toLowerCase();
+        if (!hay.includes(debouncedQuery)) return false;
+      }
+      return true;
+    });
+  }, [difficultyFilter, debouncedQuery, fitMap]);
+
+  const visibleSongs = useMemo(
+    () => filteredSongs.slice(0, visibleLimit),
+    [filteredSongs, visibleLimit]
+  );
+
+  // Resolve active song (supports persisted Community / Archive / Upload lastPlayedSong or built-in)
+  const builtinMatch = BUILTIN_SONGS.find(s => s.id === selectedSongId);
+  const selectedSong = builtinMatch
+    || (lastPlayedSong && lastPlayedSong.id === selectedSongId ? lastPlayedSong : BUILTIN_SONGS[0]);
+  const isShowingLastPlayed = Boolean(lastPlayedSong && selectedSong.id === lastPlayedSong.id);
+
+  useEffect(() => {
+    return () => stopSongPreview();
+  }, []);
+
+  // Synchronously compute fits for pre-analyzed songs, then lazily fetch only visible uncached songs
+  const lanesSig = lanes.map(l => l.midi).join(',');
+  useEffect(() => {
+    if (lanes.length === 0) return;
+    if (fitCacheRef.current.sig !== lanesSig) {
+      const syncMap = {};
+      for (const song of BUILTIN_SONGS) {
+        const syncFit = getSyncSongFitForLanes(song, lanes);
+        if (syncFit) syncMap[song.id] = syncFit;
+      }
+      fitCacheRef.current = { sig: lanesSig, map: syncMap };
+      setFitMap(syncMap);
+    }
+
+    const targets = [];
+    const seen = new Set();
+    for (const song of [selectedSong, ...visibleSongs]) {
+      if (!song || seen.has(song.id) || fitCacheRef.current.map[song.id]) continue;
+      seen.add(song.id);
+      targets.push(song);
+    }
+    if (targets.length === 0) return;
+
+    let cancelled = false;
+    async function computeVisibleFits() {
+      const entries = await Promise.all(
+        targets.map(async (song) => [song.id, await getSongFitForLanes(song, lanes)])
+      );
+      if (cancelled) return;
+      const nextMap = { ...fitCacheRef.current.map };
+      for (const [id, fit] of entries) {
+        if (fit) nextMap[id] = fit;
+      }
+      fitCacheRef.current.map = nextMap;
+      setFitMap(nextMap);
+    }
+    computeVisibleFits();
+    return () => {
+      cancelled = true;
+    };
+  }, [lanesSig, visibleSongs, selectedSong?.id]);
 
   const handleScaleSelect = (newScaleId) => {
     setScale(newScaleId);
@@ -73,35 +200,59 @@ export default function Menu() {
     if (label) updateProfile({ favoriteScale: label });
   };
 
+  const handleSelectSong = (song) => {
+    stopSongPreview();
+    setIsPreviewing(false);
+    setSelectedSongId(song.id);
+    setLastPlayedSong({
+      id: song.id,
+      label: song.label,
+      hint: song.hint,
+      url: song.url,
+      source: 'builtin'
+    });
+  };
+
   const playRandom = () => {
-    const notes = [];
-    let time = 2.0;
-    for (let i = 0; i < 50; i++) {
-      const lane = lanes[Math.floor(Math.random() * lanes.length)];
-      notes.push({
-        id: uuidv4(),
-        laneIndex: lane.laneIndex,
-        midi: lane.midi,
-        time,
-        duration: 0.5,
-        color: ACOUSTIC_COLORS[lane.laneIndex % ACOUSTIC_COLORS.length]
-      });
-      time += Math.random() > 0.7 ? 0.5 : 0.25;
-    }
-    startGame({ notes, duration: time + 2 }, 'random');
+    const songData = buildRandomNotes(lanes);
+    startGame(songData, 'random', {
+      id: 'random',
+      label: 'Random Jam',
+      hint: 'Free Water · Instant',
+      url: 'random',
+      source: 'builtin'
+    });
   };
 
   const handlePlay = async () => {
-    requestMic();
+    stopSongPreview();
+    setIsPreviewing(false);
+    if (!demoMode) requestMic();
     if (lanes.length === 0) {
       setGameState('tuning');
       return;
     }
-    if (selectedSong.url === 'random') return playRandom();
+
+    if (selectedSong.url === 'random') {
+      playRandom();
+      return;
+    }
+
+    if (selectedSong.notes && selectedSong.notes.length > 0 && !selectedSong.url) {
+      startGame({ notes: selectedSong.notes, duration: 60 }, selectedSong.label, selectedSong);
+      return;
+    }
+
     try {
       setLoading(true);
       const songData = await loadMidiSong(selectedSong.url, lanes);
-      startGame(songData, selectedSong.url);
+      startGame(songData, selectedSong.url, {
+        id: selectedSong.id,
+        label: selectedSong.label,
+        hint: selectedSong.hint,
+        url: selectedSong.url,
+        source: selectedSong.source || 'builtin'
+      });
     } catch (err) {
       console.error('Failed to load MIDI:', err);
       alert('Error loading MIDI file. Playing random jam instead.');
@@ -111,10 +262,43 @@ export default function Menu() {
     }
   };
 
+  const handleTogglePreview = async () => {
+    if (isPreviewing) {
+      stopSongPreview();
+      setIsPreviewing(false);
+      return;
+    }
+    if (lanes.length === 0) return;
+
+    try {
+      setIsPreviewing(true);
+      let notesToPreview = [];
+      if (selectedSong.url === 'random') {
+        notesToPreview = buildRandomNotes(lanes).notes;
+      } else if (selectedSong.notes && selectedSong.notes.length > 0 && !selectedSong.url) {
+        notesToPreview = selectedSong.notes;
+      } else {
+        const songData = await loadMidiSong(selectedSong.url, lanes);
+        notesToPreview = songData.notes;
+      }
+
+      playSongPreview(notesToPreview, {
+        maxSeconds: 8.5,
+        onEnd: () => setIsPreviewing(false)
+      });
+    } catch (err) {
+      console.warn('Preview failed:', err);
+      setIsPreviewing(false);
+    }
+  };
+
   const openTuner = () => {
+    stopSongPreview();
     requestMic();
     setGameState('tuning');
   };
+
+  const activeFit = fitMap[selectedSong.id];
 
   return (
     <div className="menu-overlay">
@@ -184,17 +368,6 @@ export default function Menu() {
       {/* Main Responsive Studio Stage */}
       <main className="menu-workspace">
         <div className="menu-primary-col">
-          {/* Corner Paper Slip with Poetic Line & Small-Caps Microcopy */}
-          <div className="workbench-paper-slip">
-            <span className="paper-slip-eyebrow">SUMINAGASHI · THE ACOUSTIC TRAY</span>
-            <p className="studio-poetic-line">
-              Steel tines over still water. Every pluck leaves a ring.
-            </p>
-            <span className="paper-slip-instructions">
-              PLUCK A TINE TO STRIKE · SPACEBAR TO DAMPEN
-            </span>
-          </div>
-
           <button
             type="button"
             className="menu-model-picker-btn"
@@ -217,15 +390,44 @@ export default function Menu() {
             </span>
           </button>
 
-          <button type="button" className="menu-play-btn" onClick={handlePlay} disabled={loading}>
-            <span className="menu-play-icon">
-              <IconPlay size={20} />
-            </span>
-            <span className="menu-play-text">
-              <strong>{loading ? 'Preparing Tray...' : 'Play Piece'}</strong>
-              <small>{selectedSong.label} · {selectedSong.hint}</small>
-            </span>
-          </button>
+          <div className="menu-play-hero-group">
+            <div className="menu-mode-switch" role="tablist" aria-label="Play mode">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!demoMode}
+                className={`menu-mode-tab ${!demoMode ? 'active' : ''}`}
+                onClick={() => { if (demoMode) toggleDemoMode(); }}
+              >
+                Play
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={demoMode}
+                className={`menu-mode-tab ${demoMode ? 'active' : ''}`}
+                onClick={() => { if (!demoMode) toggleDemoMode(); }}
+              >
+                Watch Demo
+              </button>
+            </div>
+
+            <button type="button" className="menu-play-btn" onClick={handlePlay} disabled={loading}>
+              <span className="menu-play-icon">
+                <IconPlay size={20} />
+              </span>
+              <span className="menu-play-text">
+                <span className="menu-play-title-row">
+                  <strong>{loading ? 'Preparing Tray...' : demoMode ? 'Watch Demo' : 'Start Playing'}</strong>
+                  {isShowingLastPlayed && <span className="play-resume-tag">Last Played</span>}
+                </span>
+                <small>
+                  {selectedSong.label}
+                  {activeFit ? ` · ${activeFit.fitLabel}` : selectedSong.hint ? ` · ${selectedSong.hint}` : ''}
+                </small>
+              </span>
+            </button>
+          </div>
 
           <section className="menu-section-block">
             <div className="menu-section-head">
@@ -236,34 +438,138 @@ export default function Menu() {
                 <button
                   key={s.value}
                   type="button"
-                  className={`speed-pill ${scrollSpeed === s.value ? 'active' : ''}`}
-                  onClick={() => setScrollSpeed(s.value)}
+                  className={`speed-pill ${Math.abs(midiSpeed - s.midiSpeed) < 0.05 ? 'active' : ''}`}
+                  onClick={() => {
+                    setScrollSpeed(s.value);
+                    setMidiSpeed(s.midiSpeed);
+                  }}
                 >
                   {s.label}
                 </button>
               ))}
             </div>
           </section>
+
+          <div className="menu-mic-card">
+            <div className="menu-mic-row">
+              {micStatus === 'granted' ? (
+                <div className="menu-mic-status is-live">
+                  <span className="menu-readiness-dot" aria-hidden="true" />
+                  <IconMic size={14} />
+                  <span>Mic Live</span>
+                  <span className="menu-mic-db">
+                    {currentPitchDb > -95 ? `${Math.round(currentPitchDb)} dB` : 'Quiet'}
+                  </span>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="menu-mic-activate-btn"
+                  onClick={() => requestMic()}
+                  disabled={micStatus === 'requesting'}
+                >
+                  <IconMic size={14} />
+                  <span>
+                    {micStatus === 'requesting'
+                      ? 'Connecting Mic...'
+                      : micStatus === 'denied'
+                        ? 'Mic Blocked · Retry'
+                        : 'Activate Mic'}
+                  </span>
+                </button>
+              )}
+
+              <div
+                className="menu-mic-meter-track"
+                title={
+                  micStatus === 'granted'
+                    ? `Peak: ${Math.round(currentPitchDb)} dB · Gate: ${decibelThreshold} dB`
+                    : 'Activate mic to see live input peak'
+                }
+              >
+                <div
+                  className={`menu-mic-meter-fill ${
+                    micStatus === 'granted' && currentPitchDb >= decibelThreshold ? 'above-gate' : ''
+                  }`}
+                  style={{
+                    width:
+                      micStatus === 'granted'
+                        ? `${Math.max(0, Math.min(100, ((currentPitchDb + 85) / 70) * 100))}%`
+                        : '0%'
+                  }}
+                />
+                <span
+                  className="menu-mic-gate-marker"
+                  style={{
+                    left: `${Math.max(0, Math.min(100, ((decibelThreshold + 85) / 70) * 100))}%`
+                  }}
+                />
+              </div>
+            </div>
+
+            <label className="menu-sensitivity-row">
+              <span className="menu-sensitivity-label">
+                <IconSliders size={13} />
+                <span>Noise Sensitivity</span>
+              </span>
+              <input
+                type="range"
+                min="-75"
+                max="-30"
+                step="1"
+                value={decibelThreshold}
+                onChange={(e) => setDecibelThreshold(parseInt(e.target.value, 10))}
+                aria-label="Noise Sensitivity in dB"
+              />
+              <span className="menu-sensitivity-val">{decibelThreshold} dB</span>
+            </label>
+          </div>
         </div>
 
         <section className="menu-songs-col">
           <div className="menu-section-head">
-            <span>Repertoire Folio</span>
+            <span>Repertoire Folio ({filteredSongs.length})</span>
             <button type="button" className="menu-link-btn" onClick={() => setShowSongLibrary(true)}>
-              Open folio
+              Browse &amp; filter all
               <IconChevronRight size={15} />
             </button>
           </div>
 
+          <div className="folio-filter-bar">
+            <input
+              type="search"
+              className="folio-search-input"
+              placeholder="Search pieces..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Search pieces in Repertoire Folio"
+            />
+            <div className="folio-diff-pills" role="group" aria-label="Difficulty filter">
+              {DIFFICULTY_FILTERS.map((level) => (
+                <button
+                  key={level}
+                  type="button"
+                  className={`folio-diff-pill ${difficultyFilter === level ? 'active' : ''}`}
+                  onClick={() => {
+                    setDifficultyFilter(level);
+                    setVisibleLimit(INITIAL_VISIBLE_SONGS);
+                  }}
+                >
+                  {level}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Mobile Horizontal Chips */}
           <div className="song-chip-row">
-            {SONGS.map(s => (
+            {visibleSongs.map(s => (
               <button
                 key={s.id}
                 type="button"
                 data-song-id={s.id}
                 className={`song-chip ${s.id === selectedSongId ? 'active' : ''}`}
-                onClick={() => setSelectedSongId(s.id)}
+                onClick={() => handleSelectSong(s)}
               >
                 {s.label}
               </button>
@@ -272,18 +578,84 @@ export default function Menu() {
 
           {/* Tablet/Desktop Song Panel */}
           <div className="song-desktop-panel">
-            {SONGS.map(s => (
-              <button
-                key={s.id}
-                type="button"
-                data-song-id={s.id}
-                className={`song-list-item ${s.id === selectedSongId ? 'active' : ''}`}
-                onClick={() => setSelectedSongId(s.id)}
-              >
-                <span className="song-list-title">{s.label}</span>
-                <span className="song-list-hint">{s.hint}</span>
-              </button>
-            ))}
+            <div className="song-desktop-list">
+              {visibleSongs.length === 0 ? (
+                <div className="folio-empty-state">No pieces match this filter.</div>
+              ) : (
+                visibleSongs.map(s => {
+                  const fit = fitMap[s.id];
+                  const isRowPreviewing = isPreviewing && selectedSongId === s.id;
+                  const tierLabel = fit
+                    ? fit.fitTier === 'exact'
+                      ? 'Native'
+                      : fit.fitTier === 'good'
+                        ? 'Good fit'
+                        : 'Adapted'
+                    : null;
+                  const diffLabel = getSongDifficulty(s);
+                  return (
+                    <div
+                      key={s.id}
+                      data-song-id={s.id}
+                      role="button"
+                      tabIndex={0}
+                      className={`song-list-item ${s.id === selectedSongId ? 'active' : ''}`}
+                      onClick={() => handleSelectSong(s)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleSelectSong(s);
+                        }
+                      }}
+                    >
+                      <div className="song-list-main">
+                        <button
+                          type="button"
+                          className={`song-row-preview-btn ${isRowPreviewing ? 'active' : ''}`}
+                          aria-label={isRowPreviewing ? `Stop preview of ${s.label}` : `Preview ${s.label}`}
+                          title={isRowPreviewing ? 'Stop preview' : 'Preview audio'}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (selectedSongId !== s.id) {
+                              handleSelectSong(s);
+                            }
+                            handleTogglePreview();
+                          }}
+                        >
+                          {isRowPreviewing ? <IconPause size={12} /> : <IconPlay size={12} />}
+                        </button>
+                        <span className="song-list-title">{s.label}</span>
+                      </div>
+                      {fit ? (
+                        <span
+                          className={`song-fit-pill ${fit.fitTier}`}
+                          title={
+                            fit.missingNotes.length > 0
+                              ? `${fit.fitLabel} · Missing on this kalimba: ${fit.missingNotes.join(', ')}`
+                              : `${fit.fitLabel} · All notes match active tines cleanly`
+                          }
+                        >
+                          {tierLabel}
+                        </span>
+                      ) : (
+                        <span />
+                      )}
+                      <span className="song-list-hint">{diffLabel}</span>
+                    </div>
+                  );
+                })
+              )}
+              {filteredSongs.length > visibleSongs.length && (
+                <button
+                  type="button"
+                  className="folio-load-more-btn"
+                  onClick={() => setVisibleLimit(v => v + INITIAL_VISIBLE_SONGS)}
+                >
+                  Show {Math.min(INITIAL_VISIBLE_SONGS, filteredSongs.length - visibleSongs.length)} more (
+                  {filteredSongs.length - visibleSongs.length} remaining)
+                </button>
+              )}
+            </div>
           </div>
         </section>
       </main>

@@ -19,10 +19,10 @@ import {
 } from './Icons';
 
 const SPEEDS = [
-  { value: 6, label: 'Slow' },
-  { value: 10, label: 'Normal' },
-  { value: 15, label: 'Fast' },
-  { value: 20, label: 'Pro' }
+  { value: 5, midiSpeed: 0.35, label: '0.35× Learn' },
+  { value: 7, midiSpeed: 0.55, label: '0.55× Slow' },
+  { value: 10, midiSpeed: 1.0, label: '1× Normal' },
+  { value: 14, midiSpeed: 1.15, label: '1.15× Fast' }
 ];
 
 const ACOUSTIC_COLORS = ['#4fa39b', '#e0a526', '#df644d', '#7b96c9', '#a785b0'];
@@ -45,7 +45,7 @@ function buildRandomSong(lanes) {
   return { notes, duration: time + 2 };
 }
 
-function ReadyOverlay({ songTime, instrumentLabel, mic, micStatus, onEnableMic }) {
+function ReadyOverlay({ songTime, instrumentLabel, mic, micStatus, demoMode, onEnableMic }) {
   const count = Math.ceil(-songTime);
   return (
     <div className="ready-overlay">
@@ -57,7 +57,12 @@ function ReadyOverlay({ songTime, instrumentLabel, mic, micStatus, onEnableMic }
         <span className="ready-count" key={count}>
           {count}
         </span>
-        {micStatus !== 'ready' ? (
+        {demoMode ? (
+          <span className="ready-mic on">
+            <IconPlay size={15} />
+            <span>Demo Mode — listen &amp; watch the tines</span>
+          </span>
+        ) : micStatus !== 'ready' ? (
           <button type="button" className="ready-mic-btn" onClick={onEnableMic}>
             <IconMicOff size={15} />
             <span>{micStatus === 'initializing' ? 'Starting mic...' : 'Mic off — Tap to enable'}</span>
@@ -80,9 +85,11 @@ export default function HUD() {
   const songTime = useGameStore(s => s.songTime);
   const currentSongUrl = useGameStore(s => s.currentSongUrl);
   const scrollSpeed = useGameStore(s => s.scrollSpeed);
+  const midiSpeed = useGameStore(s => s.midiSpeed || 1.0);
+  const demoMode = useGameStore(s => s.demoMode);
   const micStatus = useGameStore(s => s.micStatus);
   const micActive = useGameStore(s => (s.activeFreqs || []).length > 0);
-  const { setGameState, startGame, pauseGame, resumeGame, replaySong, setScrollSpeed, requestMic } =
+  const { setGameState, startGame, pauseGame, resumeGame, replaySong, setScrollSpeed, setMidiSpeed, toggleDemoMode, requestMic } =
     useGameStore(s => s.actions);
 
   const currentScaleId = useTunerStore(s => s.currentScaleId);
@@ -128,6 +135,16 @@ export default function HUD() {
           <span className="hud-score-value">{score.toLocaleString()}</span>
         </div>
         <div className="hud-right-actions">
+          {demoMode && (
+            <button
+              type="button"
+              className="hud-demo-pill"
+              onClick={toggleDemoMode}
+              title="Demo auto-play active — tap to switch to live mic"
+            >
+              Demo Mode
+            </button>
+          )}
           <button
             type="button"
             className="hud-pause-btn"
@@ -147,6 +164,7 @@ export default function HUD() {
           instrumentLabel={instrumentLabel}
           mic={micActive}
           micStatus={micStatus}
+          demoMode={demoMode}
           onEnableMic={requestMic}
         />
       )}
@@ -201,14 +219,31 @@ export default function HUD() {
             </span>
           </button>
 
+          <span className="pause-label">Playback Guide</span>
+          <button
+            type="button"
+            className={`avatar-scale-picker-btn ${demoMode ? 'is-demo-active' : ''}`}
+            onClick={toggleDemoMode}
+            aria-pressed={demoMode}
+          >
+            <span className="scale-picker-left">
+              <IconPlay size={16} />
+              <span className="scale-picker-name">Demo Mode (Auto-Play Guide)</span>
+            </span>
+            <span className="change-hint">{demoMode ? 'On' : 'Off'}</span>
+          </button>
+
           <span className="pause-label">Tempo Speed</span>
           <div className="speed-pills-row">
             {SPEEDS.map(s => (
               <button
                 key={s.value}
                 type="button"
-                className={`speed-pill ${scrollSpeed === s.value ? 'active' : ''}`}
-                onClick={() => setScrollSpeed(s.value)}
+                className={`speed-pill ${Math.abs(midiSpeed - s.midiSpeed) < 0.05 ? 'active' : ''}`}
+                onClick={() => {
+                  setScrollSpeed(s.value);
+                  setMidiSpeed(s.midiSpeed);
+                }}
               >
                 {s.label}
               </button>

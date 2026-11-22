@@ -23,7 +23,9 @@ import {
   IconSwapVertical,
   IconPlay,
   IconPause,
-  IconUpload
+  IconUpload,
+  IconLoop,
+  IconRotateCcw
 } from './Icons';
 
 const PIXELS_PER_SEC = 58;
@@ -72,6 +74,7 @@ export default function Tuner() {
   const [rollClockSec, setRollClockSec] = useState(0);
   const [isRolling, setIsRolling] = useState(false);
   const [isPlayingBack, setIsPlayingBack] = useState(false);
+  const [isLooping, setIsLooping] = useState(false);
   const [activeTapLaneId, setActiveTapLaneId] = useState(null);
 
   // Inline save/share song & custom instrument state
@@ -258,26 +261,62 @@ export default function Tuner() {
     setActiveTapLaneId(null);
   }, []);
 
-  // Scroll the roll smoothly to follow playback from the first note to the end
+  // Single unified rAF loop for smooth 60fps scroll + sample-synced audio/tine glow + seamless looping
   useEffect(() => {
     if (!isPlayingBack || rollNotes.length === 0) return;
-    const firstTime = rollNotes[0].rollTime;
-    const startTs = performance.now();
+
+    const sortedNotes = [...rollNotes].sort((a, b) => a.rollTime - b.rollTime);
+    const firstTime = sortedNotes[0].rollTime;
+    const lastTime = sortedNotes[sortedNotes.length - 1].rollTime;
+    const phraseDurationSec = Math.max(0.6, lastTime - firstTime + 0.55);
+
+    let cycleStartTs = performance.now();
+    let playedInCycle = new Set();
     let rafId = null;
 
-    const animatePlaybackRoll = (now) => {
-      const elapsedSec = (now - startTs) / 1000;
+    const stepPlayback = (now) => {
+      const elapsedSec = (now - cycleStartTs) / 1000;
+
+      if (elapsedSec >= phraseDurationSec) {
+        if (isLooping) {
+          cycleStartTs = now;
+          playedInCycle = new Set();
+          rollClockRef.current = firstTime;
+          setRollClockSec(firstTime);
+          rafId = requestAnimationFrame(stepPlayback);
+        } else {
+          stopPlayback();
+        }
+        return;
+      }
+
       const targetClock = firstTime + elapsedSec;
       rollClockRef.current = targetClock;
       setRollClockSec(targetClock);
-      rafId = requestAnimationFrame(animatePlaybackRoll);
+
+      for (const n of sortedNotes) {
+        if (!playedInCycle.has(n.id) && targetClock >= n.rollTime) {
+          playedInCycle.add(n.id);
+          playKalimbaNote(n.midi, 0.95);
+          const laneMatch = lanes.find(l => l.laneIndex === n.laneIndex) || lanes.find(l => l.midi === n.midi);
+          if (laneMatch) {
+            setActiveTapLaneId(laneMatch.id);
+            const t = setTimeout(() => {
+              setActiveTapLaneId(prev => (prev === laneMatch.id ? null : prev));
+            }, 260);
+            playbackTimersRef.current.push(t);
+          }
+        }
+      }
+
+      rafId = requestAnimationFrame(stepPlayback);
     };
 
-    rafId = requestAnimationFrame(animatePlaybackRoll);
+    rafId = requestAnimationFrame(stepPlayback);
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [isPlayingBack, rollNotes]);
+  }, [isPlayingBack, isLooping, rollNotes, lanes, stopPlayback]);
 
   const handleTogglePlayback = () => {
     if (isPlayingBack) {
@@ -287,30 +326,19 @@ export default function Tuner() {
     if (rollNotes.length === 0) return;
 
     setIsRolling(false);
-    const firstTime = rollNotes[0].rollTime;
-    const lastTime = rollNotes[rollNotes.length - 1].rollTime;
+    const firstTime = Math.min(...rollNotes.map(n => n.rollTime));
     rollClockRef.current = firstTime;
     setRollClockSec(firstTime);
     setIsPlayingBack(true);
-
-    rollNotes.forEach((n) => {
-      const delayMs = Math.max(0, (n.rollTime - firstTime) * 1000);
-      const t = setTimeout(() => {
-        playKalimbaNote(n.midi, 0.95);
-        const laneMatch = lanes.find(l => l.laneIndex === n.laneIndex) || lanes.find(l => l.midi === n.midi);
-        if (laneMatch) {
-          setActiveTapLaneId(laneMatch.id);
-          setTimeout(() => setActiveTapLaneId(prev => (prev === laneMatch.id ? null : prev)), 260);
-        }
-      }, delayMs);
-      playbackTimersRef.current.push(t);
-    });
-
-    const endTimer = setTimeout(() => {
-      stopPlayback();
-    }, Math.max(800, (lastTime - firstTime) * 1000 + 950));
-    playbackTimersRef.current.push(endTimer);
   };
+
+  const handleDeleteRollNote = useCallback((noteId) => {
+    setRollNotes(prev => prev.filter(n => n.id !== noteId));
+  }, []);
+
+  const handleUndoLastNote = useCallback(() => {
+    setRollNotes(prev => prev.slice(0, -1));
+  }, []);
 
   const handleSaveAndShareSong = () => {
     if (rollNotes.length === 0) return;
@@ -596,23 +624,18 @@ export default function Tuner() {
 
             {/* Extended Kalimba Acoustic Tray: Tines on top, smaller note capsules flying downward to the bottom */}
             <div className="kalimba-stage-card extended-bottom">
-              <svg className="kalimba-soundhole-rosette" viewBox="0 0 240 240" aria-hidden="true">
-                <circle cx="120" cy="126" r="96" fill="none" stroke="currentColor" strokeWidth="0.8" strokeDasharray="5 4" opacity="0.22" />
-                <circle cx="120" cy="126" r="72" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.26" />
-                <circle cx="120" cy="126" r="46" fill="currentColor" fillOpacity="0.06" stroke="currentColor" strokeWidth="1.4" opacity="0.34" />
-                <circle cx="120" cy="126" r="32" fill="currentColor" fillOpacity="0.11" />
-              </svg>
               {lanes.length > 0 ? (
                 <>
                   <div className="kalimba-bridge-bar" />
                   <div className="kalimba-tines-row">
                     {lanes.map((l) => {
                       const isTopRow = l.isUpperTier;
-                      const staggerOffsetPct = isTopRow ? -18 : 18;
-                      const heightPct =
+                      const staggerOffsetPct = isTopRow ? -8 : 8;
+                      const rawHeightPct =
                         minMidi === maxMidi
-                          ? 65
-                          : 72 - ((l.midi - minMidi) / midiRange) * 28 + staggerOffsetPct;
+                          ? 64
+                          : 70 - ((l.midi - minMidi) / midiRange) * 24 + staggerOffsetPct;
+                      const heightPct = Math.max(36, Math.min(88, rawHeightPct));
                       const isActive = selectedNoteId === l.id;
                       const isDetected = autoMidi === l.midi || activeTapLaneId === l.id;
 
@@ -664,11 +687,17 @@ export default function Tuner() {
                                 const topPx = 6 + ageSec * PIXELS_PER_SEC;
                                 if (topPx < -10 || topPx > 1200) return null;
                                 return (
-                                  <div
+                                  <button
                                     key={b.id}
+                                    type="button"
                                     className={`waterfall-block ${b.tuneStatusClass}`}
-                                    style={{ top: `${topPx}px` }}
-                                    title={b.noteName}
+                                    style={{ transform: `translate3d(-50%, ${topPx}px, 0)` }}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleDeleteRollNote(b.id);
+                                    }}
+                                    aria-label={`Delete ${b.noteName} note`}
+                                    title={`${b.noteName} — tap to delete`}
                                   />
                                 );
                               })}
@@ -718,6 +747,16 @@ export default function Tuner() {
                 </button>
                 <button
                   type="button"
+                  className={`btn btn-secondary roll-loop-btn ${isLooping ? 'active' : ''}`}
+                  onClick={() => setIsLooping(v => !v)}
+                  aria-pressed={isLooping}
+                  aria-label="Loop playback"
+                  title={isLooping ? 'Loop on' : 'Loop off'}
+                >
+                  <IconLoop size={15} />
+                </button>
+                <button
+                  type="button"
                   className="btn btn-primary"
                   disabled={rollNotes.length === 0}
                   onClick={() => setShowSaveSongBar(v => !v)}
@@ -726,21 +765,32 @@ export default function Tuner() {
                   <span>Save Song</span>
                 </button>
                 {rollNotes.length > 0 && (
-                  <button
-                    type="button"
-                    className="btn btn-danger-subtle"
-                    onClick={() => {
-                      stopPlayback();
-                      setRollNotes([]);
-                      rollClockRef.current = 0;
-                      setRollClockSec(0);
-                      setIsRolling(false);
-                    }}
-                    aria-label="Clear notes"
-                    title="Clear notes"
-                  >
-                    <IconTrash size={15} />
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={handleUndoLastNote}
+                      aria-label="Undo last tone"
+                      title="Undo last tone"
+                    >
+                      <IconRotateCcw size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger-subtle"
+                      onClick={() => {
+                        stopPlayback();
+                        setRollNotes([]);
+                        rollClockRef.current = 0;
+                        setRollClockSec(0);
+                        setIsRolling(false);
+                      }}
+                      aria-label="Clear notes"
+                      title="Clear notes"
+                    >
+                      <IconTrash size={15} />
+                    </button>
+                  </>
                 )}
               </div>
 

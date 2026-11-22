@@ -30,6 +30,8 @@ const useGameStore = create(
   activeFreqs: [], // Array of detected frequencies
   playedMidis: [], // Array of active midi notes
   decibelThreshold: -55, // Sensitivity threshold in dB (e.g. -75 to -30)
+  lastPlayedSong: null, // { id, label, hint, url, source, notes? }
+  demoMode: false, // Auto-play visual + audio demo mode in 3D play view
   micStatus: 'idle', // idle, initializing, ready, denied, error
   micError: null,
   _micStarter: null,
@@ -44,21 +46,35 @@ const useGameStore = create(
       if (typeof fn === 'function') return fn();
     },
     
-    startGame: (songData, songUrl = null) => {
-      set({ 
-        gameState: 'playing', 
-        score: 0, 
-        combo: 0, 
-        health: 100, 
-        songTime: -3, // 3 second ready countdown
-        currentSong: songData,
-        currentSongUrl: songUrl,
-        isPlaying: true,
-        hitNotes: new Set(),
-        playedMidi: null,
-        lastHit: null,
-        activeFreqs: [],
-        playedMidis: []
+    startGame: (songData, songUrl = null, songMeta = null) => {
+      set((state) => {
+        let nextLastPlayed = state.lastPlayedSong;
+        if (songMeta) {
+          nextLastPlayed = {
+            id: songMeta.id || songUrl || `song-${Date.now()}`,
+            label: songMeta.label || 'Custom Piece',
+            hint: songMeta.hint || 'Kalimba arrangement',
+            url: songMeta.url ?? songUrl,
+            source: songMeta.source || 'builtin',
+            notes: songMeta.notes ? songMeta.notes.slice(0, 200) : undefined
+          };
+        }
+        return {
+          gameState: 'playing',
+          score: 0,
+          combo: 0,
+          health: 100,
+          songTime: -3, // 3 second ready countdown
+          currentSong: songData,
+          currentSongUrl: songUrl,
+          lastPlayedSong: nextLastPlayed,
+          isPlaying: true,
+          hitNotes: new Set(),
+          playedMidi: null,
+          lastHit: null,
+          activeFreqs: [],
+          playedMidis: []
+        };
       });
     },
 
@@ -97,8 +113,25 @@ const useGameStore = create(
         if (!state.isPlaying) return {};
         const newTime = state.songTime + (delta * state.midiSpeed);
         
-        // Auto-end song
+        // Auto-end song (or transition straight from Demo Mode into live 3-2-1 countdown)
         if (state.currentSong && newTime > state.currentSong.duration + 2) {
+            if (state.demoMode) {
+              if (typeof state._micStarter === 'function') state._micStarter();
+              return {
+                demoMode: false,
+                isPlaying: true,
+                gameState: 'playing',
+                songTime: -3,
+                score: 0,
+                combo: 0,
+                health: 100,
+                hitNotes: new Set(),
+                playedMidi: null,
+                lastHit: null,
+                activeFreqs: [],
+                playedMidis: []
+              };
+            }
             return { isPlaying: false, gameState: 'summary', songTime: newTime };
         }
         return { songTime: newTime };
@@ -133,7 +166,10 @@ const useGameStore = create(
     
     setMidiSpeed: (speed) => set({ midiSpeed: speed }),
     setScrollSpeed: (speed) => set({ scrollSpeed: speed }),
-    setDecibelThreshold: (db) => set({ decibelThreshold: db })
+    setDecibelThreshold: (db) => set({ decibelThreshold: db }),
+    setLastPlayedSong: (songMeta) => set({ lastPlayedSong: songMeta }),
+    setDemoMode: (val) => set({ demoMode: Boolean(val) }),
+    toggleDemoMode: () => set((state) => ({ demoMode: !state.demoMode }))
   }
     }),
     {
@@ -141,7 +177,9 @@ const useGameStore = create(
       partialize: (state) => ({
         decibelThreshold: state.decibelThreshold,
         scrollSpeed: state.scrollSpeed,
-        midiSpeed: state.midiSpeed
+        midiSpeed: state.midiSpeed,
+        lastPlayedSong: state.lastPlayedSong,
+        demoMode: state.demoMode
       })
     }
   )

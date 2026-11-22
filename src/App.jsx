@@ -16,9 +16,12 @@ function GameController() {
 
 function SongSummaryOverlay() {
   const score = useGameStore(s => s.score);
+  const demoMode = useGameStore(s => s.demoMode);
+  const { setDemoMode, replaySong, setGameState, requestMic } = useGameStore(s => s.actions);
   const [displayedScore, setDisplayedScore] = useState(0);
 
   useEffect(() => {
+    if (demoMode) return;
     let start = 0;
     const end = score;
     if (end === 0) return;
@@ -36,7 +39,53 @@ function SongSummaryOverlay() {
     }, stepTime);
 
     return () => clearInterval(timer);
-  }, [score]);
+  }, [score, demoMode]);
+
+  if (demoMode) {
+    return (
+      <div className="summary-overlay">
+        <div className="summary-card">
+          <span className="summary-eyebrow">Demo Complete</span>
+
+          <div className="summary-performance" style={{ alignItems: 'center', textAlign: 'center' }}>
+            <span className="summary-performance-label">Ready to Try?</span>
+            <h2 className="summary-performance-title">Your Turn on the Tines</h2>
+          </div>
+
+          <div className="summary-actions">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setDemoMode(false);
+                requestMic();
+                replaySong();
+              }}
+            >
+              <span>Play It Yourself</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => replaySong()}
+            >
+              <IconRotateCcw size={16} />
+              <span>Replay Demo</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => setGameState('menu')}
+          >
+            <IconMusic size={15} />
+            <span>Return to Bench</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   let grade = 'C';
   let comment = 'First Ripples';

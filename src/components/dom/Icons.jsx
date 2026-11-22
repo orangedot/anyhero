@@ -425,6 +425,20 @@ export function IconSwapVertical({ size = 18, className }) {
 }
 
 /**
+ * Simple Acoustic Loop Arrows
+ */
+export function IconLoop({ size = 18, className }) {
+  return (
+    <SvgIcon size={size} className={className}>
+      <path d="M17 2.5l3.5 3.5-3.5 3.5" />
+      <path d="M3.5 11.5V9.5A3.5 3.5 0 0 1 7 6h13.5" />
+      <path d="M7 21.5 3.5 18 7 14.5" />
+      <path d="M20.5 12.5v2A3.5 3.5 0 0 1 17 18H3.5" />
+    </SvgIcon>
+  );
+}
+
+/**
  * Suminagashi Concentric Ink Bloom Medallion (Summary Mastery Seal)
  */
 export function IconStar({ size = 24, filled = false, className }) {

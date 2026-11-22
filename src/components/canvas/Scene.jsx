@@ -88,26 +88,6 @@ export default function Scene() {
           />
         </mesh>
 
-        {/* Acoustic Rosette Soundhole & Marquetry Rings in Soundboard Center */}
-        <group position={[centerX, -0.015, -6.4]} rotation={[-Math.PI / 2, 0, 0]}>
-          <mesh>
-            <circleGeometry args={[1.65, 48]} />
-            <meshBasicMaterial color={isDark ? '#0e0a07' : '#261b13'} />
-          </mesh>
-          <mesh position={[0, 0, 0.002]}>
-            <ringGeometry args={[1.66, 1.78, 48]} />
-            <meshBasicMaterial color={bridgeBrassColor} />
-          </mesh>
-          <mesh position={[0, 0, 0.002]}>
-            <ringGeometry args={[1.92, 2.0, 48]} />
-            <meshBasicMaterial color={isDark ? '#4fa39b' : '#2f7f79'} transparent opacity={0.65} />
-          </mesh>
-          <mesh position={[0, 0, 0.002]}>
-            <ringGeometry args={[2.22, 2.27, 48]} />
-            <meshBasicMaterial color={bridgeBrassColor} transparent opacity={0.42} />
-          </mesh>
-        </group>
-
         {/* Left & Right Wooden Side Rails with Brass Edge Inlay for High Contrast */}
         <mesh position={[leftRailX, 0.05, -16]}>
           <boxGeometry args={[0.36, 0.15, 58]} />

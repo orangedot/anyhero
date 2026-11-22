@@ -1,48 +1,176 @@
-import { Midi } from '@tonejs/midi';
+import * as midiPkg from '@tonejs/midi';
 import { v4 as uuidv4 } from 'uuid';
 
-export function parseMidiArrayBuffer(arrayBuffer, lanes) {
+const Midi = midiPkg.Midi || midiPkg.default?.Midi;
+
+const PITCH_CLASS_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const ACOUSTIC_COLORS = ['#4fa39b', '#e0a526', '#df644d', '#7b96c9', '#a785b0', '#c78d6b'];
+const TRANSPOSITION_SHIFTS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6];
+
+function pitchClass(midi) {
+  return ((Math.round(midi) % 12) + 12) % 12;
+}
+
+/**
+ * Evaluate all 12 semitone transpositions (-6..+6) against the active kalimba's pitch classes.
+ * Returns the optimal shift, exact fit percentage, missing pitch-class names, and fit badge label.
+ */
+export function analyzeNotesFit(rawMidis, lanes) {
+  if (!rawMidis || rawMidis.length === 0 || !lanes || lanes.length === 0) {
+    return {
+      bestShift: 0,
+      exactPct: 100,
+      missingNotes: [],
+      fitTier: 'exact',
+      fitLabel: 'Exact fit'
+    };
+  }
+
+  const lanePitchClasses = new Set(lanes.map(l => pitchClass(l.midi)));
+  let bestShift = 0;
+  let bestMatches = -1;
+  let bestMissingSet = new Set();
+
+  for (const shift of TRANSPOSITION_SHIFTS) {
+    let matches = 0;
+    const missing = new Set();
+    for (let i = 0; i < rawMidis.length; i++) {
+      const pc = pitchClass(rawMidis[i] + shift);
+      if (lanePitchClasses.has(pc)) {
+        matches++;
+      } else {
+        missing.add(pc);
+      }
+    }
+    if (matches > bestMatches) {
+      bestMatches = matches;
+      bestShift = shift;
+      bestMissingSet = missing;
+    }
+  }
+
+  const exactPct = Math.round((bestMatches / rawMidis.length) * 100);
+  const missingNotes = Array.from(bestMissingSet)
+    .sort((a, b) => a - b)
+    .map(pc => PITCH_CLASS_NAMES[pc]);
+
+  let fitTier = 'adapted';
+  let fitLabel = `Adapted · ${exactPct}%`;
+  if (exactPct >= 95) {
+    fitTier = 'exact';
+    fitLabel = bestShift === 0
+      ? 'Exact fit'
+      : `Fits (${bestShift > 0 ? '+' : ''}${bestShift}st)`;
+  } else if (exactPct >= 75) {
+    fitTier = 'good';
+    fitLabel = `${exactPct}% fit`;
+  }
+
+  return {
+    bestShift,
+    exactPct,
+    missingNotes,
+    fitTier,
+    fitLabel
+  };
+}
+
+/**
+ * Map a single shifted MIDI pitch to the best available lane:
+ * 1) Fold out-of-range notes by octaves (±12) into the instrument's physical range.
+ * 2) Prefer exact pitch-class match (closest octave).
+ * 3) Fall back to nearest semitone only when that pitch class is absent on the instrument.
+ */
+function mapMidiToLane(midi, lanes, minLaneMidi, maxLaneMidi) {
+  let folded = midi;
+  while (folded < minLaneMidi - 2 && folded + 12 <= maxLaneMidi + 4) folded += 12;
+  while (folded > maxLaneMidi + 2 && folded - 12 >= minLaneMidi - 4) folded -= 12;
+
+  const targetPc = pitchClass(folded);
+  let bestExactLane = null;
+  let bestExactDist = Infinity;
+
+  for (let i = 0; i < lanes.length; i++) {
+    if (pitchClass(lanes[i].midi) === targetPc) {
+      const dist = Math.abs(lanes[i].midi - folded);
+      if (dist < bestExactDist) {
+        bestExactDist = dist;
+        bestExactLane = lanes[i];
+      }
+    }
+  }
+
+  if (bestExactLane) return bestExactLane;
+
+  let bestLane = lanes[0];
+  let minDiff = Math.abs(lanes[0].midi - folded);
+  for (let i = 1; i < lanes.length; i++) {
+    const diff = Math.abs(lanes[i].midi - folded);
+    if (diff < minDiff) {
+      minDiff = diff;
+      bestLane = lanes[i];
+    }
+  }
+  return bestLane;
+}
+
+export function extractRawMidisFromBuffer(arrayBuffer) {
+  const midi = new Midi(arrayBuffer);
+  const rawMidis = [];
+  midi.tracks.forEach(track => {
+    track.notes.forEach(note => {
+      rawMidis.push(note.midi);
+    });
+  });
+  return rawMidis;
+}
+
+export function parseMidiArrayBuffer(arrayBuffer, lanes, { autoTranspose = true } = {}) {
   if (!lanes || lanes.length === 0) {
-    return { notes: [], duration: 0 };
+    return { notes: [], duration: 0, fit: analyzeNotesFit([], []) };
   }
 
   const midi = new Midi(arrayBuffer);
+  const rawMidis = [];
+  midi.tracks.forEach(track => {
+    track.notes.forEach(note => rawMidis.push(note.midi));
+  });
+
+  const fit = analyzeNotesFit(rawMidis, lanes);
+  const shift = autoTranspose ? fit.bestShift : 0;
+
+  const laneMidis = lanes.map(l => l.midi);
+  const minLaneMidi = Math.min(...laneMidis);
+  const maxLaneMidi = Math.max(...laneMidis);
+
   const notes = [];
   let duration = 0;
-  
+
   midi.tracks.forEach(track => {
     track.notes.forEach(note => {
-      let bestLane = lanes[0];
-      let minDiff = Math.abs(lanes[0].midi - note.midi);
-      for (let i = 1; i < lanes.length; i++) {
-        const diff = Math.abs(lanes[i].midi - note.midi);
-        if (diff < minDiff) {
-          minDiff = diff;
-          bestLane = lanes[i];
-        }
-      }
-      
+      const bestLane = mapMidiToLane(note.midi + shift, lanes, minLaneMidi, maxLaneMidi);
+
       notes.push({
         id: uuidv4(),
         laneIndex: bestLane.laneIndex,
         midi: bestLane.midi,
         time: note.time + 2.0, // 2s buffer for countdown
         duration: note.duration,
-        color: `hsl(${(bestLane.midi * 35) % 360}, 85%, 60%)`
+        color: ACOUSTIC_COLORS[bestLane.laneIndex % ACOUSTIC_COLORS.length]
       });
-      
+
       if (note.time + note.duration > duration) {
         duration = note.time + note.duration;
       }
     });
   });
-  
+
   notes.sort((a, b) => a.time - b.time);
-  
-  return { notes, duration: duration + 4 };
+
+  return { notes, duration: duration + 4, fit };
 }
 
-async function readValidMidiBuffer(response) {
+export async function readValidMidiBuffer(response) {
   if (!response || !response.ok) return null;
   const contentType = (response.headers.get('content-type') || '').toLowerCase();
   if (contentType.includes('text/html') || contentType.includes('application/json')) {
@@ -51,22 +179,19 @@ async function readValidMidiBuffer(response) {
   const buffer = await response.arrayBuffer();
   if (!buffer || buffer.byteLength < 14) return null;
   const bytes = new Uint8Array(buffer, 0, 4);
-  // Standard MIDI files start with ASCII "MThd" (0x4D 0x54 0x68 0x64) or RIFF RMID ("RIFF")
   const isMThd = bytes[0] === 0x4d && bytes[1] === 0x54 && bytes[2] === 0x68 && bytes[3] === 0x64;
   const isRiff = bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
   return isMThd || isRiff ? buffer : null;
 }
 
-export async function loadMidiSong(url, lanes) {
+export async function fetchMidiBuffer(url) {
   let arrayBuffer = null;
 
-  // 1. If it's a local static file (starts with '/' or relative), fetch directly
   if (url.startsWith('/') || url.startsWith('./') || !url.startsWith('http')) {
     const response = await fetch(url);
     arrayBuffer = await readValidMidiBuffer(response);
     if (!arrayBuffer) throw new Error(`Local MIDI invalid or unavailable (${response.status})`);
   } else {
-    // 2. For external URLs (e.g. Archive.org), try our Cloudflare Worker proxy first (/api/proxy-midi)
     try {
       const workerProxyUrl = `/api/proxy-midi?url=${encodeURIComponent(url)}`;
       arrayBuffer = await readValidMidiBuffer(await fetch(workerProxyUrl));
@@ -74,7 +199,6 @@ export async function loadMidiSong(url, lanes) {
       console.warn('Worker proxy unavailable:', e);
     }
 
-    // 3. Fallback to public CORS proxy
     if (!arrayBuffer) {
       try {
         const publicProxy = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
@@ -84,7 +208,6 @@ export async function loadMidiSong(url, lanes) {
       }
     }
 
-    // 4. Direct fetch attempt as last resort
     if (!arrayBuffer) {
       try {
         arrayBuffer = await readValidMidiBuffer(await fetch(url));
@@ -97,6 +220,10 @@ export async function loadMidiSong(url, lanes) {
   if (!arrayBuffer) {
     throw new Error('Unable to download a valid MIDI track.');
   }
+  return arrayBuffer;
+}
 
-  return parseMidiArrayBuffer(arrayBuffer, lanes);
+export async function loadMidiSong(url, lanes, options = {}) {
+  const arrayBuffer = await fetchMidiBuffer(url);
+  return parseMidiArrayBuffer(arrayBuffer, lanes, options);
 }

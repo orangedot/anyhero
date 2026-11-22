@@ -66,13 +66,13 @@ function ExpandingRing({ color, delay = 0 }) {
     mesh.current.visible = true;
     const scaleFactor = 0.85 + (1.0 - life.current) * 3.1;
     mesh.current.scale.set(scaleFactor, scaleFactor, 1.0);
-    mesh.current.material.opacity = life.current * 0.85;
+    mesh.current.material.opacity = life.current * 0.95;
   });
 
   return (
-    <mesh ref={mesh} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0.4]}>
-      <ringGeometry args={[0.38, 0.46, 36]} />
-      <meshBasicMaterial color={color} transparent opacity={0.85} depthWrite={false} />
+    <mesh ref={mesh} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0.84]}>
+      <ringGeometry args={[0.32, 0.5, 36]} />
+      <meshBasicMaterial color={color} transparent opacity={0.95} depthWrite={false} />
     </mesh>
   );
 }
@@ -118,20 +118,36 @@ export function Lane({ noteName, midi, index, position, laneWidth = 1.5, isDark 
   const isActive = playedMidis.includes(midi);
 
   const [bursts, setBursts] = useState([]);
+  const prevActiveRef = useRef(false);
+  const lastBurstMsRef = useRef(0);
   const palette = isDark ? LANE_COLORS_DARK : LANE_COLORS_LIGHT;
   const laneColor = palette[index % palette.length];
   const scaleRatio = laneWidth / 1.5;
 
+  const spawnBurst = (id) => {
+    const now = Date.now();
+    if (now - lastBurstMsRef.current < 80) return;
+    lastBurstMsRef.current = now;
+    setBursts(prev => [...prev, { id, time: now }]);
+    setTimeout(() => {
+      setBursts(prev => prev.filter(b => b.id !== id));
+    }, 950);
+  };
+
   useEffect(() => {
-    if (lastHit && lastHit.laneIndex === index && Date.now() - lastHit.time < 100) {
-      const id = lastHit.id;
-      setBursts(prev => [...prev, { id, time: Date.now() }]);
-      const timer = setTimeout(() => {
-        setBursts(prev => prev.filter(b => b.id !== id));
-      }, 950);
-      return () => clearTimeout(timer);
+    if (lastHit && lastHit.laneIndex === index && Date.now() - lastHit.time < 120) {
+      spawnBurst(lastHit.id || `hit-${Date.now()}`);
     }
   }, [lastHit, index]);
+
+  useEffect(() => {
+    if (isActive && !prevActiveRef.current) {
+      spawnBurst(`active-${index}-${Date.now()}`);
+    }
+    prevActiveRef.current = isActive;
+  }, [isActive, index]);
+
+  const isHitLit = isActive || bursts.length > 0;
 
   const idleFloorColor = isDark ? '#3a2c20' : '#d5c7ae';
   const dividerColor = isDark ? '#574231' : '#b7a68e';
@@ -181,13 +197,13 @@ export function Lane({ noteName, midi, index, position, laneWidth = 1.5, isDark 
       {/* Tine Tip Disc Badge */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.044, 0.84]}>
         <circleGeometry args={[0.41 * scaleRatio, 32]} />
-        <meshBasicMaterial color={isActive ? laneColor : padBgColor} />
+        <meshBasicMaterial color={isHitLit ? laneColor : padBgColor} />
       </mesh>
 
       {/* Engraved Tine Tip Ring Outline */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.047, 0.84]}>
         <ringGeometry args={[0.365 * scaleRatio, 0.41 * scaleRatio, 32]} />
-        <meshBasicMaterial color={isActive ? '#ffffff' : ringIdleColor} />
+        <meshBasicMaterial color={isHitLit ? '#ffffff' : ringIdleColor} />
       </mesh>
 
       {/* Note Name Label */}
@@ -195,7 +211,7 @@ export function Lane({ noteName, midi, index, position, laneWidth = 1.5, isDark 
         position={[0, 0.052, 0.84]}
         rotation={[-Math.PI / 2, 0, 0]}
         fontSize={0.24 * Math.max(0.75, scaleRatio)}
-        color={isActive ? '#ffffff' : labelIdleColor}
+        color={isHitLit ? '#ffffff' : labelIdleColor}
         anchorX="center"
         anchorY="middle"
         fontWeight="bold"
