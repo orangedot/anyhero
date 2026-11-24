@@ -1,0 +1,49 @@
+file,copies,tier,score,playability,maxPoly,p95Nps,p95Travel,durationSec,chromaticPct,foldPct,collisionPct,tierReason,flags
+MaryLamb.mid,3,Easy,0,playable,1,1.5,2,18.8,0,0,0,"single line, low speed, small leaps",
+amazing_grace2-G90.mid,2,Medium,14.3,playable,1,2,6,27.3,0,0,0,leaps 6.0 tines (p95),
+GRENSLVS.MID,2,Medium,18.5,approximate,1,2.5,5,18.4,8.1,5.4,0,density 2.5 nps (p95),octave-fold|chromatic
+lacucaracha1.mid,1,Medium,18.7,playable,1,4,3,2.3,0,0,0,density 4.0 nps (p95),
+Silent_Night (4).mid,2,Medium,20.3,approximate,1,2,5,9.8,0,71.4,0,leaps 5.0 tines (p95),octave-fold
+Mahler_Gustav_-_Symphony_#2_(Tenor2).mid,2,Medium,21,approximate,1,1.5,6,748.3,26.1,20.2,0,leaps 6.0 tines (p95),octave-fold|chromatic|long
+when_the_saints_go_marchin_in2-C130.mid,1,Medium,22,approximate,1,3,4,28.4,0,100,0,density 3.0 nps (p95),octave-fold
+nationalanthemoflebanaon.mid,1,Medium,22.3,playable,1,4,4,5,0,0,0,density 4.0 nps (p95),
+Jinglebells (6).mid,2,Medium,22.4,approximate,1,3,4,50.6,0,14.4,0,density 3.0 nps (p95),octave-fold
+nationalanthemofgreece.mid,1,Medium,24.3,playable,1,3.5,6,4.7,0,0,0,density 3.5 nps (p95),
+Bach_Cello_Suite_No5_BWV1011_4Sarabande.mid,2,Medium,28.9,approximate,2,2,5,180.2,20.2,34.2,0,leaps 5.0 tines (p95),octave-fold|chromatic
+O_Come_All_Ye_Faithful (2).mid,2,Medium,30.2,approximate,1,3,6,9.3,0,100,0,density 3.0 nps (p95),octave-fold
+twinkle_twinkle_little_star5-C120.mid,1,Medium,30.8,approximate,1,4,4,45.7,0,100,0,density 4.0 nps (p95),octave-fold
+Bach_Suite_no3_BWV995_Sarabande.mid,2,Medium,35,approximate,2,3,5,119,19.7,37.6,0.91,density 3.0 nps (p95),lane-collision|octave-fold|chromatic|multi-track
+Carulli_Prelude4.mid,2,Medium,35.3,approximate,1,4,6,47,3.8,65.1,0,density 4.0 nps (p95),duplicate-notes|octave-fold
+fsor-op35-no1.mid,2,Medium,35.3,approximate,2,3,3.5,67.8,0,65.5,3.94,regular 2-note harmony,lane-collision|octave-fold
+Carcassi_Etude_No3_Op60.mid,2,Medium,36.8,approximate,1,4,6,152.6,7.2,23.2,0,density 4.0 nps (p95),duplicate-notes|octave-fold|chromatic
+Aguado_Valse.mid,2,Medium,37.6,approximate,2,3.5,4,46.5,2.9,18.6,0,regular 2-note harmony,octave-fold
+Tarrega_Etude_sur_une_gigue_de_Bach.mid,1,Medium,43.8,approximate,2,3.5,6,223.3,22.1,28.6,0.39,density 3.5 nps (p95),lane-collision|octave-fold|chromatic|multi-track
+scarborough_fair2-C90.mid,1,Medium,46.8,needs-arrangement,2,4,4.5,35.4,2.3,59.1,14.04,regular 2-note harmony,lane-collision|octave-fold
+vivaldi-.mid,1,Medium,47.3,approximate,2,4,5,192.8,19.6,67.8,6.85,regular 2-note harmony,duplicate-notes|lane-collision|octave-fold|chromatic
+Giuliani_Etudes_Op1_Pt3_No1.mid,2,Medium,50.2,approximate,3,4,5,66.3,8.7,57.7,0.59,occasional 3-note chord,lane-collision|octave-fold|chromatic
+nationalanthemofnetherlands.mid,1,Hard,25,playable,1,3,10,7.3,0,0,0,leaps 10.0 tines (p95),
+nationalanthemofusa.mid,2,Hard,25,playable,1,3,8,9.7,0,0,0,leaps 8.0 tines (p95),
+wayfaring_stranger1-F96.mid,2,Hard,25,playable,1,3,9,29.1,0,0,0,leaps 9.0 tines (p95),
+Eensy_Wensy_Spider.mid,2,Hard,25.2,playable,1,3,8,86.1,0,0,0,leaps 8.0 tines (p95),
+nationalanthemofpoland.mid,1,Hard,27.2,playable,1,4.5,4,10.3,0,3.1,0,density 4.5 nps (p95),
+jsbachjesusjoy.mid,1,Hard,28.3,playable,1,3.5,13,12,0,0,0,leaps 13.0 tines (p95),
+David Bisbal - Ave Maria.mid,2,Hard,28.7,playable,1,5.5,3,9.2,0,0,0,density 5.5 nps (p95),
+auldlangsyne (2).mid,1,Hard,29,playable,1,4.5,5,8.8,0,0,0,density 4.5 nps (p95),
+rowyourboot.mid,2,Hard,29,playable,1,5,4,9.6,0,0,0,density 5.0 nps (p95),
+nationalanthemoftaiwan.mid,1,Hard,31,playable,1,4.5,6,7.3,3.8,0,0,density 4.5 nps (p95),
+jinglebells2 (3).mid,1,Hard,35,playable,1,4.5,10,23,0,0,0,density 4.5 nps (p95),
+chinami_-_[Free-scores.com]_haydn-joseph-string-quartet-major-viola-328.midi.mid,1,Hard,36.1,playable,2,2.5,12,517.5,4.6,6.7,0.64,leaps 12.0 tines (p95),lane-collision|octave-fold|long
+lacucaracha2.mid,2,Hard,37.6,playable,1,5.5,6,7.3,2.9,0,0,density 5.5 nps (p95),
+peergynt (3).mid,1,Hard,38.3,playable,1,5,8,5.8,0,0,0,density 5.0 nps (p95),
+o_la_paloma.mid,2,Hard,39.1,playable,1,4.5,13,25.9,0,0,3.28,density 4.5 nps (p95),lane-collision
+amazinggrace.mid,1,Hard,41,playable,1,6,6,3.8,0,0,0,density 6.0 nps (p95),
+trumpet-call-from-beethoven-overture-leonore-no3.mid,2,Hard,41,playable,1,6,6,9.1,0,0,0,density 6.0 nps (p95),
+wewish2.mid,1,Hard,41.7,playable,1,5.5,9,6.3,0,0,0,density 5.5 nps (p95),
+titiyocomealong.mid,2,Hard,44.5,playable,1,6,7,7.3,0,0,0,density 6.0 nps (p95),
+wewish1.mid,1,Hard,45,playable,1,6,9,6,0,0,0,density 6.0 nps (p95),
+williamtelloverture.mid,2,Hard,45,playable,1,6.5,13,7.3,2.4,0,0,density 6.5 nps (p95),
+SevenLions_-_DaysToCome__ZStyl3_20121115161257.mid,3,Hard,48.1,playable,2,5,5,12.4,0,9.1,5,density 5.0 nps (p95),lane-collision|octave-fold
+Irish_Washerwoman2-G120.mid,2,Hard,64.9,playable,3,4.5,10,68.3,1,6.7,0,3-note chords >2% of onsets,awkward-hand|octave-fold
+NickyRomero_-_Twinklebell__Anonymous_20130318215748.mid,2,Hard,68.7,playable,3,5.5,13,227.8,0,8.7,4.01,3-note chords >2% of onsets,lane-collision|octave-fold
+andiefreude.mid,1,Hard,71.4,playable,2,6.5,11.5,74.2,0,6.9,2.2,density 6.5 nps (p95),awkward-hand|lane-collision|octave-fold
+jesu_joy_of_mans_desiring.mid,1,Hard,78.8,playable,3,8,12,116.6,2.7,8.6,0.2,3-note chords >2% of onsets,awkward-hand|lane-collision|burst>3|octave-fold

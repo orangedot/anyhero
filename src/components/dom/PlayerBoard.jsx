@@ -27,7 +27,14 @@ export default function PlayerBoard({ onClose }) {
   const handlePlayCommunitySong = (song) => {
     if (song.notes && song.notes.length > 0) {
       requestMic();
-      startGame({ notes: song.notes, duration: 60 }, song.title);
+      const lastNote = song.notes.reduce((latest, note) => Math.max(latest, note.time), 0);
+      startGame({ notes: song.notes, duration: lastNote + 1.5 }, song.title, {
+        id: song.id,
+        label: song.title,
+        hint: song.creator ? `By ${song.creator}` : 'Community jam',
+        notes: song.notes,
+        source: 'community'
+      });
       if (onClose) onClose();
     }
   };

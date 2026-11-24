@@ -8,6 +8,8 @@ import { v4 as uuidv4 } from 'uuid';
 import { usePlayerStore } from '../../store/playerStore';
 import { getAvatarSvg } from '../../utils/avatarUtils';
 import { useTheme } from '../../utils/theme';
+import { SPEEDS } from '../../utils/gameSpeeds';
+import { getSongDifficulty, compareCatalogSongs } from '../../utils/songCatalogMeta';
 import PlayerBoard from './PlayerBoard';
 import SongLibrary from './SongLibrary';
 import AvatarCreator from './AvatarCreator';
@@ -26,33 +28,19 @@ import {
   IconMoon,
   IconHankoSeal,
   IconMic,
+  IconMicOff,
   IconSliders
 } from './Icons';
 
-const SPEEDS = [
-  { value: 5, midiSpeed: 0.35, label: '0.35× Learn' },
-  { value: 7, midiSpeed: 0.55, label: '0.55× Slow' },
-  { value: 10, midiSpeed: 1.0, label: '1× Normal' },
-  { value: 14, midiSpeed: 1.15, label: '1.15× Fast' },
-  { value: 18, midiSpeed: 1.3, label: '1.3× Pro' }
-];
-
-const DIFFICULTY_FILTERS = ['All', 'Fits My Kalimba', 'Easy', 'Medium', 'Hard'];
+const DIFFICULTY_FILTERS = ['All', 'Fits My Kalimba', 'Easy', 'Medium', 'Hard', 'Beta'];
+const DEFAULT_SONG = [...BUILTIN_SONGS].sort(compareCatalogSongs)[0];
 const INITIAL_VISIBLE_SONGS = 25;
-
-function getSongDifficulty(song) {
-  if (song?.difficulty) return song.difficulty;
-  const text = `${song?.hint || ''} ${(song?.tags || []).join(' ')}`;
-  if (/hard/i.test(text)) return 'Hard';
-  if (/medium/i.test(text)) return 'Medium';
-  return 'Easy';
-}
 
 const ACOUSTIC_COLORS = ['#4fa39b', '#e0a526', '#df644d', '#7b96c9', '#a785b0'];
 
 function buildRandomNotes(lanes) {
   const notes = [];
-  let time = 2.0;
+  let time = 0.6;
   for (let i = 0; i < 50; i++) {
     const lane = lanes[Math.floor(Math.random() * lanes.length)];
     notes.push({
@@ -65,7 +53,7 @@ function buildRandomNotes(lanes) {
     });
     time += Math.random() > 0.7 ? 0.5 : 0.25;
   }
-  return { notes, duration: time + 2 };
+  return { notes, duration: time + 0.6 };
 }
 
 export default function Menu() {
@@ -79,10 +67,12 @@ export default function Menu() {
     setLastPlayedSong,
     toggleDemoMode
   } = useGameStore(s => s.actions);
-  const scrollSpeed = useGameStore(s => s.scrollSpeed || 10);
   const midiSpeed = useGameStore(s => s.midiSpeed || 1.0);
   const lastPlayedSong = useGameStore(s => s.lastPlayedSong);
   const demoMode = useGameStore(s => s.demoMode);
+  const storedDifficultyFilter = useGameStore(s => s.difficultyFilter);
+  const difficultyFilter = DIFFICULTY_FILTERS.includes(storedDifficultyFilter) ? storedDifficultyFilter : 'All';
+  const setDifficultyFilter = useGameStore(s => s.actions.setDifficultyFilter);
   const micStatus = useGameStore(s => s.micStatus);
   const currentPitchDb = useGameStore(s => s.currentPitchDb ?? -100);
   const decibelThreshold = useGameStore(s => s.decibelThreshold ?? -55);
@@ -97,11 +87,10 @@ export default function Menu() {
   const { resolvedTheme, toggleTheme } = useTheme();
 
   const [selectedSongId, setSelectedSongId] = useState(
-    () => lastPlayedSong?.id || BUILTIN_SONGS[0].id
+    () => lastPlayedSong?.id || DEFAULT_SONG.id
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [difficultyFilter, setDifficultyFilter] = useState('All');
   const [visibleLimit, setVisibleLimit] = useState(INITIAL_VISIBLE_SONGS);
   const [fitMap, setFitMap] = useState({});
   const fitCacheRef = useRef({ sig: '', map: {} });
@@ -122,12 +111,16 @@ export default function Menu() {
   }, [searchQuery]);
 
   const filteredSongs = useMemo(() => {
-    return BUILTIN_SONGS.filter((s) => {
+    const matched = BUILTIN_SONGS.filter((s) => {
       if (difficultyFilter === 'Fits My Kalimba') {
         const fit = fitMap[s.id];
         if (!fit || fit.exactPct < 80) return false;
-      } else if (difficultyFilter !== 'All' && getSongDifficulty(s) !== difficultyFilter) {
-        return false;
+      } else if (difficultyFilter === 'Beta') {
+        if (s.releaseChannel !== 'beta') return false;
+      } else if (difficultyFilter !== 'All') {
+        // Easy / Medium / Hard are launch-chart buckets; Beta is its own bucket.
+        if (s.releaseChannel === 'beta') return false;
+        if (getSongDifficulty(s) !== difficultyFilter) return false;
       }
       if (debouncedQuery) {
         const hay = `${s.label} ${s.hint || ''} ${(s.tags || []).join(' ')}`.toLowerCase();
@@ -135,6 +128,7 @@ export default function Menu() {
       }
       return true;
     });
+    return matched.sort(compareCatalogSongs);
   }, [difficultyFilter, debouncedQuery, fitMap]);
 
   const visibleSongs = useMemo(
@@ -145,7 +139,7 @@ export default function Menu() {
   // Resolve active song (supports persisted Community / Archive / Upload lastPlayedSong or built-in)
   const builtinMatch = BUILTIN_SONGS.find(s => s.id === selectedSongId);
   const selectedSong = builtinMatch
-    || (lastPlayedSong && lastPlayedSong.id === selectedSongId ? lastPlayedSong : BUILTIN_SONGS[0]);
+    || (lastPlayedSong && lastPlayedSong.id === selectedSongId ? lastPlayedSong : DEFAULT_SONG);
   const isShowingLastPlayed = Boolean(lastPlayedSong && selectedSong.id === lastPlayedSong.id);
 
   useEffect(() => {
@@ -239,7 +233,8 @@ export default function Menu() {
     }
 
     if (selectedSong.notes && selectedSong.notes.length > 0 && !selectedSong.url) {
-      startGame({ notes: selectedSong.notes, duration: 60 }, selectedSong.label, selectedSong);
+      const lastNote = selectedSong.notes.reduce((latest, note) => Math.max(latest, note.time), 0);
+      startGame({ notes: selectedSong.notes, duration: lastNote + 1.5 }, selectedSong.label, selectedSong);
       return;
     }
 
@@ -390,6 +385,38 @@ export default function Menu() {
             </span>
           </button>
 
+          {!demoMode && micStatus !== 'ready' && (
+            <button
+              type="button"
+              className="menu-mic-prompt"
+              onClick={() => requestMic()}
+              disabled={micStatus === 'initializing'}
+            >
+              <span className="menu-mic-prompt-icon">
+                <IconMicOff size={18} />
+              </span>
+              <span className="menu-mic-prompt-copy">
+                <strong>
+                  {micStatus === 'initializing'
+                    ? 'Connecting microphone…'
+                    : micStatus === 'denied' || micStatus === 'error'
+                      ? 'Microphone blocked'
+                      : 'Hear your kalimba'}
+                </strong>
+                <small>
+                  {micStatus === 'initializing'
+                    ? 'Allow the browser prompt to start the input meter.'
+                    : micStatus === 'denied' || micStatus === 'error'
+                      ? 'Tap to retry, or enable it in browser settings.'
+                      : 'Enable the mic to see your live input level here.'}
+                </small>
+              </span>
+              <span className="menu-mic-prompt-action">
+                {micStatus === 'initializing' ? 'Wait' : micStatus === 'denied' || micStatus === 'error' ? 'Retry' : 'Enable'}
+              </span>
+            </button>
+          )}
+
           <div className="menu-play-hero-group">
             <div className="menu-mode-switch" role="tablist" aria-label="Play mode">
               <button
@@ -450,9 +477,10 @@ export default function Menu() {
             </div>
           </section>
 
+          {micStatus === 'ready' && (
           <div className="menu-mic-card">
             <div className="menu-mic-row">
-              {micStatus === 'granted' ? (
+              {micStatus === 'ready' ? (
                 <div className="menu-mic-status is-live">
                   <span className="menu-readiness-dot" aria-hidden="true" />
                   <IconMic size={14} />
@@ -466,13 +494,13 @@ export default function Menu() {
                   type="button"
                   className="menu-mic-activate-btn"
                   onClick={() => requestMic()}
-                  disabled={micStatus === 'requesting'}
+                  disabled={micStatus === 'initializing'}
                 >
                   <IconMic size={14} />
                   <span>
-                    {micStatus === 'requesting'
+                    {micStatus === 'initializing'
                       ? 'Connecting Mic...'
-                      : micStatus === 'denied'
+                      : micStatus === 'denied' || micStatus === 'error'
                         ? 'Mic Blocked · Retry'
                         : 'Activate Mic'}
                   </span>
@@ -482,18 +510,18 @@ export default function Menu() {
               <div
                 className="menu-mic-meter-track"
                 title={
-                  micStatus === 'granted'
+                  micStatus === 'ready'
                     ? `Peak: ${Math.round(currentPitchDb)} dB · Gate: ${decibelThreshold} dB`
                     : 'Activate mic to see live input peak'
                 }
               >
                 <div
                   className={`menu-mic-meter-fill ${
-                    micStatus === 'granted' && currentPitchDb >= decibelThreshold ? 'above-gate' : ''
+                    micStatus === 'ready' && currentPitchDb >= decibelThreshold ? 'above-gate' : ''
                   }`}
                   style={{
                     width:
-                      micStatus === 'granted'
+                      micStatus === 'ready'
                         ? `${Math.max(0, Math.min(100, ((currentPitchDb + 85) / 70) * 100))}%`
                         : '0%'
                   }}
@@ -524,6 +552,7 @@ export default function Menu() {
               <span className="menu-sensitivity-val">{decibelThreshold} dB</span>
             </label>
           </div>
+          )}
         </div>
 
         <section className="menu-songs-col">

@@ -1,0 +1,1198 @@
+{
+  "generatedAt": "2026-11-23T19:25:10.148Z",
+  "dir": "/Users/whatever/Projekte/153 KalimbaHero/kalimba-hero/public/kalimba_pd_clean",
+  "files": 5833,
+  "analyzed": 5773,
+  "errors": [
+    {
+      "file": "adeste2.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "animals-house_of_the_rising_sun.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Anitras DancePeer Gynt_2.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Anitras DancePeer Gynt.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Arabian DanceNutcracker_2.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Arabian DanceNutcracker.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "AriaGoldberg Variations_2.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "AriaGoldberg Variations.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Ases DeathPeer Gynt_2.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Ases DeathPeer Gynt.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Ave Maria_2.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Ave Maria.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "beet51a_1.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "beet51a.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "beet51s (2).mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "beet51s.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "beet52_1.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "beet52s_1.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "beet52s.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "beet53s_1.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "beet54 (2).mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "beet54.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "beet54s_1.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "beet54s.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Beethoven3_2.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Beethoven3.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "canonind.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Chinese DanceNutcracker_2.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Chinese DanceNutcracker.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "chopin7.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Dance of the Reed FlutesNutcracker_2.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Dance of the Reed FlutesNutcracker.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Dance of the Sugar-PlumFairy Nutcracker_2.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Dance of the Sugar-PlumFairy Nutcracker.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "DebussysClairedeLune_2.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "DebussysClairedeLune.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "First_Noel (2)_2.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "First_Noel (2).mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Gymnopedie No_2.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Gymnopedie No.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Jesu Joy ofMans Desiring_2.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Jesu Joy ofMans Desiring.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Jingle-Bells-1_2.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Jingle-Bells-1.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "MarchNutcracker_2.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "MarchNutcracker.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "moonlightsonata3.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Morning MoodPeer Gynt_2.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "Morning MoodPeer Gynt.mid",
+      "error": "unparseable MIDI"
+    },
+    {
+      "file": "OvertureNutcracker_2.mid",
+      "error": "unparseable MIDI"
+    }
+  ],
+  "durationSeconds": 38,
+  "tiers": {
+    "Easy": 3,
+    "Medium": 34,
+    "Hard": 5736,
+    "Empty": 0,
+    "Error": 60
+  },
+  "naiveTiers": {
+    "Easy": 161,
+    "Medium": 593,
+    "Hard": 5019
+  },
+  "crosstab": {
+    "Medium->Hard": 581,
+    "Hard->Hard": 5019,
+    "Easy->Hard": 136,
+    "Medium->Medium": 12,
+    "Easy->Medium": 22,
+    "Easy->Easy": 3
+  },
+  "playability": {
+    "approximate": 707,
+    "needs-arrangement": 5018,
+    "playable": 48
+  },
+  "uniqueFiles": 3394,
+  "duplicateCopies": 2379,
+  "uniqueTiers": {
+    "Easy": 1,
+    "Medium": 21,
+    "Hard": 3372
+  },
+  "uniquePlayability": {
+    "approximate": 390,
+    "needs-arrangement": 2973,
+    "playable": 31
+  },
+  "flags": {
+    "duplicate-notes": 3587,
+    "lane-collision": 5587,
+    "octave-fold": 5705,
+    "chromatic": 4380,
+    "multi-track": 3002,
+    "awkward-hand": 4047,
+    "chord>3": 4282,
+    "burst>3": 4820,
+    "long": 1166,
+    "percussion": 585,
+    "riff-wrapper": 16
+  },
+  "scorePercentiles": {
+    "p10": 67.8,
+    "p25": 77.9,
+    "p50": 86.8,
+    "p75": 94,
+    "p90": 96.7,
+    "p99": 98.1
+  },
+  "hardest": [
+    {
+      "file": "017_bach_brandenburg_2.mid",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 7,
+      "p95Nps": 34,
+      "p95Travel": 9,
+      "chromaticPct": 12.3,
+      "foldPct": 27.6,
+      "flags": "awkward-hand|duplicate-notes|lane-collision|chord>3|burst>3|octave-fold|chromatic|multi-track|long",
+      "reason": "7-note chord"
+    },
+    {
+      "file": "017_bach_brandenburg.mid",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 7,
+      "p95Nps": 34,
+      "p95Travel": 9,
+      "chromaticPct": 12.3,
+      "foldPct": 27.6,
+      "flags": "awkward-hand|duplicate-notes|lane-collision|chord>3|burst>3|octave-fold|chromatic|multi-track|long",
+      "reason": "7-note chord"
+    },
+    {
+      "file": "Allegro-Della-Sinfonia-Nr-40-KV450_1_2.mid",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 9,
+      "p95Nps": 36,
+      "p95Travel": 8,
+      "chromaticPct": 16.4,
+      "foldPct": 35.6,
+      "flags": "awkward-hand|lane-collision|chord>3|burst>3|octave-fold|chromatic|long",
+      "reason": "9-note chord"
+    },
+    {
+      "file": "Allegro-Della-Sinfonia-Nr-40-KV450_1.mid",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 9,
+      "p95Nps": 36,
+      "p95Travel": 8,
+      "chromaticPct": 16.4,
+      "foldPct": 35.6,
+      "flags": "awkward-hand|lane-collision|chord>3|burst>3|octave-fold|chromatic|long",
+      "reason": "9-note chord"
+    },
+    {
+      "file": "BETHENA (3)_2.MID",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 8,
+      "p95Nps": 14,
+      "p95Travel": 10.5,
+      "chromaticPct": 23.2,
+      "foldPct": 28.2,
+      "flags": "awkward-hand|lane-collision|chord>3|burst>3|octave-fold|chromatic|long",
+      "reason": "8-note chord"
+    },
+    {
+      "file": "BETHENA (3).MID",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 8,
+      "p95Nps": 14,
+      "p95Travel": 10.5,
+      "chromaticPct": 23.2,
+      "foldPct": 28.2,
+      "flags": "awkward-hand|lane-collision|chord>3|burst>3|octave-fold|chromatic|long",
+      "reason": "8-note chord"
+    },
+    {
+      "file": "BETHENA_2.MID",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 6,
+      "p95Nps": 14,
+      "p95Travel": 8.5,
+      "chromaticPct": 23.3,
+      "foldPct": 43.1,
+      "flags": "awkward-hand|duplicate-notes|lane-collision|chord>3|burst>3|octave-fold|chromatic|multi-track|long",
+      "reason": "6-note chord"
+    },
+    {
+      "file": "BETHENA.MID",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 6,
+      "p95Nps": 14,
+      "p95Travel": 8.5,
+      "chromaticPct": 23.3,
+      "foldPct": 43.1,
+      "flags": "awkward-hand|duplicate-notes|lane-collision|chord>3|burst>3|octave-fold|chromatic|multi-track|long",
+      "reason": "6-note chord"
+    },
+    {
+      "file": "BETHENAP_2.MID",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 6,
+      "p95Nps": 14,
+      "p95Travel": 8.5,
+      "chromaticPct": 23.3,
+      "foldPct": 43,
+      "flags": "awkward-hand|duplicate-notes|lane-collision|chord>3|burst>3|octave-fold|chromatic|multi-track|long",
+      "reason": "6-note chord"
+    },
+    {
+      "file": "BETHENAP.MID",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 6,
+      "p95Nps": 14,
+      "p95Travel": 8.5,
+      "chromaticPct": 23.3,
+      "foldPct": 43,
+      "flags": "awkward-hand|duplicate-notes|lane-collision|chord>3|burst>3|octave-fold|chromatic|multi-track|long",
+      "reason": "6-note chord"
+    },
+    {
+      "file": "brandenberg_concerto_no3_bach.mid",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 7,
+      "p95Nps": 33,
+      "p95Travel": 9,
+      "chromaticPct": 12.4,
+      "foldPct": 27.7,
+      "flags": "awkward-hand|riff-wrapper|duplicate-notes|lane-collision|chord>3|burst>3|octave-fold|chromatic|multi-track|long",
+      "reason": "7-note chord"
+    },
+    {
+      "file": "Bwv1066 Orchestral suite n1 Overture_2.mid",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 5,
+      "p95Nps": 29,
+      "p95Travel": 9,
+      "chromaticPct": 8,
+      "foldPct": 22.5,
+      "flags": "awkward-hand|duplicate-notes|lane-collision|chord>3|burst>3|octave-fold|chromatic|multi-track|long",
+      "reason": "5-note chord"
+    },
+    {
+      "file": "Bwv1066 Orchestral suite n1 Overture.mid",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 5,
+      "p95Nps": 29,
+      "p95Travel": 9,
+      "chromaticPct": 8,
+      "foldPct": 22.5,
+      "flags": "awkward-hand|duplicate-notes|lane-collision|chord>3|burst>3|octave-fold|chromatic|multi-track|long",
+      "reason": "5-note chord"
+    },
+    {
+      "file": "Bwv1067 Orchestral suite n2 Overture_2.mid",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 5,
+      "p95Nps": 25,
+      "p95Travel": 9,
+      "chromaticPct": 9.2,
+      "foldPct": 20.7,
+      "flags": "awkward-hand|duplicate-notes|lane-collision|chord>3|burst>3|octave-fold|chromatic|multi-track|long",
+      "reason": "5-note chord"
+    },
+    {
+      "file": "Bwv1067 Orchestral suite n2 Overture.mid",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 5,
+      "p95Nps": 25,
+      "p95Travel": 9,
+      "chromaticPct": 9.2,
+      "foldPct": 20.7,
+      "flags": "awkward-hand|duplicate-notes|lane-collision|chord>3|burst>3|octave-fold|chromatic|multi-track|long",
+      "reason": "5-note chord"
+    },
+    {
+      "file": "Bwv1068 Orchestral suite n3 Overture_2.mid",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 8,
+      "p95Nps": 37.5,
+      "p95Travel": 8,
+      "chromaticPct": 7,
+      "foldPct": 24.6,
+      "flags": "awkward-hand|duplicate-notes|lane-collision|chord>3|burst>3|octave-fold|chromatic|multi-track|long",
+      "reason": "8-note chord"
+    },
+    {
+      "file": "Bwv1068 Orchestral suite n3 Overture.mid",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 8,
+      "p95Nps": 37.5,
+      "p95Travel": 8,
+      "chromaticPct": 7,
+      "foldPct": 24.6,
+      "flags": "awkward-hand|duplicate-notes|lane-collision|chord>3|burst>3|octave-fold|chromatic|multi-track|long",
+      "reason": "8-note chord"
+    },
+    {
+      "file": "Bwv1069 Orchestral suite n4 Overture_2.mid",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 7,
+      "p95Nps": 34.5,
+      "p95Travel": 8,
+      "chromaticPct": 9.2,
+      "foldPct": 23,
+      "flags": "awkward-hand|duplicate-notes|lane-collision|chord>3|burst>3|octave-fold|chromatic|multi-track|long",
+      "reason": "7-note chord"
+    },
+    {
+      "file": "Bwv1069 Orchestral suite n4 Overture.mid",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 7,
+      "p95Nps": 34.5,
+      "p95Travel": 8,
+      "chromaticPct": 9.2,
+      "foldPct": 23,
+      "flags": "awkward-hand|duplicate-notes|lane-collision|chord>3|burst>3|octave-fold|chromatic|multi-track|long",
+      "reason": "7-note chord"
+    },
+    {
+      "file": "bwv572.mid",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 5,
+      "p95Nps": 19,
+      "p95Travel": 12,
+      "chromaticPct": 9.6,
+      "foldPct": 35.4,
+      "flags": "awkward-hand|duplicate-notes|lane-collision|chord>3|burst>3|octave-fold|chromatic|multi-track|long",
+      "reason": "5-note chord"
+    },
+    {
+      "file": "bwv865.mid",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 5,
+      "p95Nps": 9.5,
+      "p95Travel": 8,
+      "chromaticPct": 13.8,
+      "foldPct": 37.8,
+      "flags": "awkward-hand|lane-collision|chord>3|burst>3|octave-fold|chromatic|multi-track|long",
+      "reason": "5-note chord"
+    },
+    {
+      "file": "bwv877_1.mid",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 4,
+      "p95Nps": 9.5,
+      "p95Travel": 10.5,
+      "chromaticPct": 16,
+      "foldPct": 20.3,
+      "flags": "awkward-hand|lane-collision|chord>3|burst>3|octave-fold|chromatic|multi-track|long",
+      "reason": "4-note chord"
+    },
+    {
+      "file": "bwv963.mid",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 5,
+      "p95Nps": 10,
+      "p95Travel": 8,
+      "chromaticPct": 7.8,
+      "foldPct": 33.5,
+      "flags": "awkward-hand|lane-collision|chord>3|burst>3|octave-fold|chromatic|multi-track|long",
+      "reason": "5-note chord"
+    },
+    {
+      "file": "chop38b.mid",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 6,
+      "p95Nps": 26,
+      "p95Travel": 8,
+      "chromaticPct": 22.8,
+      "foldPct": 43.8,
+      "flags": "awkward-hand|lane-collision|chord>3|burst>3|octave-fold|chromatic|long",
+      "reason": "6-note chord"
+    },
+    {
+      "file": "chop47b.mid",
+      "tier": "Hard",
+      "score": 98.5,
+      "maxPoly": 8,
+      "p95Nps": 24.5,
+      "p95Travel": 12,
+      "chromaticPct": 22.2,
+      "foldPct": 33.3,
+      "flags": "awkward-hand|lane-collision|chord>3|burst>3|octave-fold|chromatic|long",
+      "reason": "8-note chord"
+    }
+  ],
+  "playableCandidates": [
+    {
+      "file": "MaryLamb_2.mid",
+      "tier": "Easy",
+      "score": 0,
+      "maxPoly": 1,
+      "p95Nps": 1.5,
+      "p95Travel": 2,
+      "playability": "playable",
+      "reason": "single line, low speed, small leaps"
+    },
+    {
+      "file": "MaryLamb_3.mid",
+      "tier": "Easy",
+      "score": 0,
+      "maxPoly": 1,
+      "p95Nps": 1.5,
+      "p95Travel": 2,
+      "playability": "playable",
+      "reason": "single line, low speed, small leaps"
+    },
+    {
+      "file": "MaryLamb.mid",
+      "tier": "Easy",
+      "score": 0,
+      "maxPoly": 1,
+      "p95Nps": 1.5,
+      "p95Travel": 2,
+      "playability": "playable",
+      "reason": "single line, low speed, small leaps"
+    },
+    {
+      "file": "amazing_grace2-G90_2.mid",
+      "tier": "Medium",
+      "score": 14.3,
+      "maxPoly": 1,
+      "p95Nps": 2,
+      "p95Travel": 6,
+      "playability": "playable",
+      "reason": "leaps 6.0 tines (p95)"
+    },
+    {
+      "file": "amazing_grace2-G90.mid",
+      "tier": "Medium",
+      "score": 14.3,
+      "maxPoly": 1,
+      "p95Nps": 2,
+      "p95Travel": 6,
+      "playability": "playable",
+      "reason": "leaps 6.0 tines (p95)"
+    },
+    {
+      "file": "GRENSLVS_2.MID",
+      "tier": "Medium",
+      "score": 18.5,
+      "maxPoly": 1,
+      "p95Nps": 2.5,
+      "p95Travel": 5,
+      "playability": "approximate",
+      "reason": "density 2.5 nps (p95)"
+    },
+    {
+      "file": "GRENSLVS.MID",
+      "tier": "Medium",
+      "score": 18.5,
+      "maxPoly": 1,
+      "p95Nps": 2.5,
+      "p95Travel": 5,
+      "playability": "approximate",
+      "reason": "density 2.5 nps (p95)"
+    },
+    {
+      "file": "lacucaracha1.mid",
+      "tier": "Medium",
+      "score": 18.7,
+      "maxPoly": 1,
+      "p95Nps": 4,
+      "p95Travel": 3,
+      "playability": "playable",
+      "reason": "density 4.0 nps (p95)"
+    },
+    {
+      "file": "Silent_Night (4)_2.mid",
+      "tier": "Medium",
+      "score": 20.3,
+      "maxPoly": 1,
+      "p95Nps": 2,
+      "p95Travel": 5,
+      "playability": "approximate",
+      "reason": "leaps 5.0 tines (p95)"
+    },
+    {
+      "file": "Silent_Night (4).mid",
+      "tier": "Medium",
+      "score": 20.3,
+      "maxPoly": 1,
+      "p95Nps": 2,
+      "p95Travel": 5,
+      "playability": "approximate",
+      "reason": "leaps 5.0 tines (p95)"
+    },
+    {
+      "file": "Mahler_Gustav_-_Symphony_#2_(Tenor)_2.mid",
+      "tier": "Hard",
+      "score": 20.5,
+      "maxPoly": 1,
+      "p95Nps": 2,
+      "p95Travel": 7,
+      "playability": "approximate",
+      "reason": "leaps 7.0 tines (p95)"
+    },
+    {
+      "file": "Mahler_Gustav_-_Symphony_#2_(Tenor).mid",
+      "tier": "Hard",
+      "score": 20.5,
+      "maxPoly": 1,
+      "p95Nps": 2,
+      "p95Travel": 7,
+      "playability": "approximate",
+      "reason": "leaps 7.0 tines (p95)"
+    },
+    {
+      "file": "Mahler_Gustav_-_Symphony_#2_(Tenor2)_2.mid",
+      "tier": "Medium",
+      "score": 21,
+      "maxPoly": 1,
+      "p95Nps": 1.5,
+      "p95Travel": 6,
+      "playability": "approximate",
+      "reason": "leaps 6.0 tines (p95)"
+    },
+    {
+      "file": "Mahler_Gustav_-_Symphony_#2_(Tenor2).mid",
+      "tier": "Medium",
+      "score": 21,
+      "maxPoly": 1,
+      "p95Nps": 1.5,
+      "p95Travel": 6,
+      "playability": "approximate",
+      "reason": "leaps 6.0 tines (p95)"
+    },
+    {
+      "file": "when_the_saints_go_marchin_in2-C130.mid",
+      "tier": "Medium",
+      "score": 22,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 4,
+      "playability": "approximate",
+      "reason": "density 3.0 nps (p95)"
+    },
+    {
+      "file": "nationalanthemoflebanaon.mid",
+      "tier": "Medium",
+      "score": 22.3,
+      "maxPoly": 1,
+      "p95Nps": 4,
+      "p95Travel": 4,
+      "playability": "playable",
+      "reason": "density 4.0 nps (p95)"
+    },
+    {
+      "file": "Jinglebells (6)_2.mid",
+      "tier": "Medium",
+      "score": 22.4,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 4,
+      "playability": "approximate",
+      "reason": "density 3.0 nps (p95)"
+    },
+    {
+      "file": "Jinglebells (6).mid",
+      "tier": "Medium",
+      "score": 22.4,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 4,
+      "playability": "approximate",
+      "reason": "density 3.0 nps (p95)"
+    },
+    {
+      "file": "nationalanthemofgreece.mid",
+      "tier": "Medium",
+      "score": 24.3,
+      "maxPoly": 1,
+      "p95Nps": 3.5,
+      "p95Travel": 6,
+      "playability": "playable",
+      "reason": "density 3.5 nps (p95)"
+    },
+    {
+      "file": "nationalanthemofnetherlands.mid",
+      "tier": "Hard",
+      "score": 25,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 10,
+      "playability": "playable",
+      "reason": "leaps 10.0 tines (p95)"
+    },
+    {
+      "file": "nationalanthemofusa_2.mid",
+      "tier": "Hard",
+      "score": 25,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 8,
+      "playability": "playable",
+      "reason": "leaps 8.0 tines (p95)"
+    },
+    {
+      "file": "nationalanthemofusa.mid",
+      "tier": "Hard",
+      "score": 25,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 8,
+      "playability": "playable",
+      "reason": "leaps 8.0 tines (p95)"
+    },
+    {
+      "file": "wayfaring_stranger1-F96_2.mid",
+      "tier": "Hard",
+      "score": 25,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 9,
+      "playability": "playable",
+      "reason": "leaps 9.0 tines (p95)"
+    },
+    {
+      "file": "wayfaring_stranger1-F96.mid",
+      "tier": "Hard",
+      "score": 25,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 9,
+      "playability": "playable",
+      "reason": "leaps 9.0 tines (p95)"
+    },
+    {
+      "file": "Eensy_Wensy_Spider_2.mid",
+      "tier": "Hard",
+      "score": 25.2,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 8,
+      "playability": "playable",
+      "reason": "leaps 8.0 tines (p95)"
+    },
+    {
+      "file": "Eensy_Wensy_Spider.mid",
+      "tier": "Hard",
+      "score": 25.2,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 8,
+      "playability": "playable",
+      "reason": "leaps 8.0 tines (p95)"
+    },
+    {
+      "file": "nationalanthemofpoland.mid",
+      "tier": "Hard",
+      "score": 27.2,
+      "maxPoly": 1,
+      "p95Nps": 4.5,
+      "p95Travel": 4,
+      "playability": "playable",
+      "reason": "density 4.5 nps (p95)"
+    },
+    {
+      "file": "jsbachjesusjoy.mid",
+      "tier": "Hard",
+      "score": 28.3,
+      "maxPoly": 1,
+      "p95Nps": 3.5,
+      "p95Travel": 13,
+      "playability": "playable",
+      "reason": "leaps 13.0 tines (p95)"
+    },
+    {
+      "file": "David Bisbal - Ave Maria_2.mid",
+      "tier": "Hard",
+      "score": 28.7,
+      "maxPoly": 1,
+      "p95Nps": 5.5,
+      "p95Travel": 3,
+      "playability": "playable",
+      "reason": "density 5.5 nps (p95)"
+    },
+    {
+      "file": "David Bisbal - Ave Maria.mid",
+      "tier": "Hard",
+      "score": 28.7,
+      "maxPoly": 1,
+      "p95Nps": 5.5,
+      "p95Travel": 3,
+      "playability": "playable",
+      "reason": "density 5.5 nps (p95)"
+    },
+    {
+      "file": "Bach_Cello_Suite_No5_BWV1011_4Sarabande_2.mid",
+      "tier": "Medium",
+      "score": 28.9,
+      "maxPoly": 2,
+      "p95Nps": 2,
+      "p95Travel": 5,
+      "playability": "approximate",
+      "reason": "leaps 5.0 tines (p95)"
+    },
+    {
+      "file": "Bach_Cello_Suite_No5_BWV1011_4Sarabande.mid",
+      "tier": "Medium",
+      "score": 28.9,
+      "maxPoly": 2,
+      "p95Nps": 2,
+      "p95Travel": 5,
+      "playability": "approximate",
+      "reason": "leaps 5.0 tines (p95)"
+    },
+    {
+      "file": "auldlangsyne (2).mid",
+      "tier": "Hard",
+      "score": 29,
+      "maxPoly": 1,
+      "p95Nps": 4.5,
+      "p95Travel": 5,
+      "playability": "playable",
+      "reason": "density 4.5 nps (p95)"
+    },
+    {
+      "file": "rowyourboot_2.mid",
+      "tier": "Hard",
+      "score": 29,
+      "maxPoly": 1,
+      "p95Nps": 5,
+      "p95Travel": 4,
+      "playability": "playable",
+      "reason": "density 5.0 nps (p95)"
+    },
+    {
+      "file": "rowyourboot.mid",
+      "tier": "Hard",
+      "score": 29,
+      "maxPoly": 1,
+      "p95Nps": 5,
+      "p95Travel": 4,
+      "playability": "playable",
+      "reason": "density 5.0 nps (p95)"
+    },
+    {
+      "file": "O_Come_All_Ye_Faithful (2)_2.mid",
+      "tier": "Medium",
+      "score": 30.2,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 6,
+      "playability": "approximate",
+      "reason": "density 3.0 nps (p95)"
+    },
+    {
+      "file": "O_Come_All_Ye_Faithful (2).mid",
+      "tier": "Medium",
+      "score": 30.2,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 6,
+      "playability": "approximate",
+      "reason": "density 3.0 nps (p95)"
+    },
+    {
+      "file": "twinkle_twinkle_little_star5-C120.mid",
+      "tier": "Medium",
+      "score": 30.8,
+      "maxPoly": 1,
+      "p95Nps": 4,
+      "p95Travel": 4,
+      "playability": "approximate",
+      "reason": "density 4.0 nps (p95)"
+    },
+    {
+      "file": "nationalanthemoftaiwan.mid",
+      "tier": "Hard",
+      "score": 31,
+      "maxPoly": 1,
+      "p95Nps": 4.5,
+      "p95Travel": 6,
+      "playability": "playable",
+      "reason": "density 4.5 nps (p95)"
+    },
+    {
+      "file": "greensleeves5-G240.mid",
+      "tier": "Hard",
+      "score": 31.7,
+      "maxPoly": 1,
+      "p95Nps": 4,
+      "p95Travel": 12,
+      "playability": "approximate",
+      "reason": "leaps 12.0 tines (p95)"
+    }
+  ],
+  "easiest": [
+    {
+      "file": "MaryLamb_2.mid",
+      "tier": "Easy",
+      "score": 0,
+      "maxPoly": 1,
+      "p95Nps": 1.5,
+      "p95Travel": 2,
+      "flags": ""
+    },
+    {
+      "file": "MaryLamb_3.mid",
+      "tier": "Easy",
+      "score": 0,
+      "maxPoly": 1,
+      "p95Nps": 1.5,
+      "p95Travel": 2,
+      "flags": ""
+    },
+    {
+      "file": "MaryLamb.mid",
+      "tier": "Easy",
+      "score": 0,
+      "maxPoly": 1,
+      "p95Nps": 1.5,
+      "p95Travel": 2,
+      "flags": ""
+    },
+    {
+      "file": "amazing_grace2-G90_2.mid",
+      "tier": "Medium",
+      "score": 14.3,
+      "maxPoly": 1,
+      "p95Nps": 2,
+      "p95Travel": 6,
+      "flags": ""
+    },
+    {
+      "file": "amazing_grace2-G90.mid",
+      "tier": "Medium",
+      "score": 14.3,
+      "maxPoly": 1,
+      "p95Nps": 2,
+      "p95Travel": 6,
+      "flags": ""
+    },
+    {
+      "file": "GRENSLVS_2.MID",
+      "tier": "Medium",
+      "score": 18.5,
+      "maxPoly": 1,
+      "p95Nps": 2.5,
+      "p95Travel": 5,
+      "flags": "octave-fold|chromatic"
+    },
+    {
+      "file": "GRENSLVS.MID",
+      "tier": "Medium",
+      "score": 18.5,
+      "maxPoly": 1,
+      "p95Nps": 2.5,
+      "p95Travel": 5,
+      "flags": "octave-fold|chromatic"
+    },
+    {
+      "file": "lacucaracha1.mid",
+      "tier": "Medium",
+      "score": 18.7,
+      "maxPoly": 1,
+      "p95Nps": 4,
+      "p95Travel": 3,
+      "flags": ""
+    },
+    {
+      "file": "Silent_Night (4)_2.mid",
+      "tier": "Medium",
+      "score": 20.3,
+      "maxPoly": 1,
+      "p95Nps": 2,
+      "p95Travel": 5,
+      "flags": "octave-fold"
+    },
+    {
+      "file": "Silent_Night (4).mid",
+      "tier": "Medium",
+      "score": 20.3,
+      "maxPoly": 1,
+      "p95Nps": 2,
+      "p95Travel": 5,
+      "flags": "octave-fold"
+    },
+    {
+      "file": "Mahler_Gustav_-_Symphony_#2_(Tenor)_2.mid",
+      "tier": "Hard",
+      "score": 20.5,
+      "maxPoly": 1,
+      "p95Nps": 2,
+      "p95Travel": 7,
+      "flags": "chromatic|long"
+    },
+    {
+      "file": "Mahler_Gustav_-_Symphony_#2_(Tenor).mid",
+      "tier": "Hard",
+      "score": 20.5,
+      "maxPoly": 1,
+      "p95Nps": 2,
+      "p95Travel": 7,
+      "flags": "chromatic|long"
+    },
+    {
+      "file": "Mahler_Gustav_-_Symphony_#2_(Tenor2)_2.mid",
+      "tier": "Medium",
+      "score": 21,
+      "maxPoly": 1,
+      "p95Nps": 1.5,
+      "p95Travel": 6,
+      "flags": "octave-fold|chromatic|long"
+    },
+    {
+      "file": "Mahler_Gustav_-_Symphony_#2_(Tenor2).mid",
+      "tier": "Medium",
+      "score": 21,
+      "maxPoly": 1,
+      "p95Nps": 1.5,
+      "p95Travel": 6,
+      "flags": "octave-fold|chromatic|long"
+    },
+    {
+      "file": "when_the_saints_go_marchin_in2-C130.mid",
+      "tier": "Medium",
+      "score": 22,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 4,
+      "flags": "octave-fold"
+    },
+    {
+      "file": "nationalanthemoflebanaon.mid",
+      "tier": "Medium",
+      "score": 22.3,
+      "maxPoly": 1,
+      "p95Nps": 4,
+      "p95Travel": 4,
+      "flags": ""
+    },
+    {
+      "file": "Jinglebells (6)_2.mid",
+      "tier": "Medium",
+      "score": 22.4,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 4,
+      "flags": "octave-fold"
+    },
+    {
+      "file": "Jinglebells (6).mid",
+      "tier": "Medium",
+      "score": 22.4,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 4,
+      "flags": "octave-fold"
+    },
+    {
+      "file": "nationalanthemofgreece.mid",
+      "tier": "Medium",
+      "score": 24.3,
+      "maxPoly": 1,
+      "p95Nps": 3.5,
+      "p95Travel": 6,
+      "flags": ""
+    },
+    {
+      "file": "nationalanthemofnetherlands.mid",
+      "tier": "Hard",
+      "score": 25,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 10,
+      "flags": ""
+    },
+    {
+      "file": "nationalanthemofusa_2.mid",
+      "tier": "Hard",
+      "score": 25,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 8,
+      "flags": ""
+    },
+    {
+      "file": "nationalanthemofusa.mid",
+      "tier": "Hard",
+      "score": 25,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 8,
+      "flags": ""
+    },
+    {
+      "file": "wayfaring_stranger1-F96_2.mid",
+      "tier": "Hard",
+      "score": 25,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 9,
+      "flags": ""
+    },
+    {
+      "file": "wayfaring_stranger1-F96.mid",
+      "tier": "Hard",
+      "score": 25,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 9,
+      "flags": ""
+    },
+    {
+      "file": "Eensy_Wensy_Spider_2.mid",
+      "tier": "Hard",
+      "score": 25.2,
+      "maxPoly": 1,
+      "p95Nps": 3,
+      "p95Travel": 8,
+      "flags": ""
+    }
+  ]
+}

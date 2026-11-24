@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#0E0E10" />
     <script>
       try {
         var saved = localStorage.getItem('color-scheme');
@@ -12,7 +13,9 @@
         }
       } catch (e) {}
     </script>
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin="anonymous" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
     <link
@@ -20,7 +23,66 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       crossorigin="anonymous"
     />
-    <title>Kalimba Hero — Interactive Kalimba Tuner & Studio</title>
+    <title>ANYHERO — Tuner, Studio &amp; Rhythm Trainer for Kalimbas &amp; Custom Scales</title>
+    <meta
+      name="description"
+      content="Precision browser tuning for Hokema, 5–17 key kalimbas, and any custom scale. Compose in the studio and practice with an interactive rhythm game—no install required."
+    />
+    <link rel="canonical" href="https://anyhero.org/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ANYHERO" />
+    <meta property="og:url" content="https://anyhero.org/" />
+    <meta
+      property="og:title"
+      content="ANYHERO — Tuner, Studio &amp; Rhythm Trainer for Kalimbas &amp; Custom Scales"
+    />
+    <meta
+      property="og:description"
+      content="Precision browser tuning for Hokema, 5–17 key kalimbas, and any custom scale. Compose in the studio and practice with an interactive rhythm game—no install required."
+    />
+    <meta property="og:image" content="https://anyhero.org/og-image.png" />
+    <meta property="og:image:secure_url" content="https://anyhero.org/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="ANYHERO — Tuner, Studio &amp; Rhythm Trainer for Kalimbas &amp; Custom Scales"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="ANYHERO — Tuner, Studio &amp; Rhythm Trainer for Kalimbas &amp; Custom Scales"
+    />
+    <meta
+      name="twitter:description"
+      content="Precision browser tuning for Hokema, 5–17 key kalimbas, and any custom scale. Compose in the studio and practice with an interactive rhythm game—no install required."
+    />
+    <meta name="twitter:image" content="https://anyhero.org/og-image.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "ANYHERO",
+        "alternateName": "Kalimba Hero",
+        "url": "https://anyhero.org/",
+        "description": "Precision browser tuning for Hokema, 5–17 key kalimbas, and any custom scale. Compose in the studio and practice with an interactive rhythm game—no install required.",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Any (Web Browser)",
+        "featureList": [
+          "Real-time pitch detection tuner",
+          "Hokema B-Series and Sansula presets",
+          "Custom key and scale builder",
+          "Browser audio studio",
+          "Interactive rhythm trainer"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "EUR"
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { speedPreset } from '../utils/gameSpeeds';
 
 const useGameStore = create(
   persist(
@@ -31,6 +32,7 @@ const useGameStore = create(
   playedMidis: [], // Array of active midi notes
   decibelThreshold: -55, // Sensitivity threshold in dB (e.g. -75 to -30)
   lastPlayedSong: null, // { id, label, hint, url, source, notes? }
+  difficultyFilter: 'All', // persisted menu filter: All/Fits/Easy/Medium/Hard/Beta
   demoMode: false, // Auto-play visual + audio demo mode in 3D play view
   micStatus: 'idle', // idle, initializing, ready, denied, error
   micError: null,
@@ -63,8 +65,9 @@ const useGameStore = create(
           gameState: 'playing',
           score: 0,
           combo: 0,
+          maxCombo: 0,
           health: 100,
-          songTime: -3, // 3 second ready countdown
+          songTime: -3, // 3 second ready countdown (real time, not scaled)
           currentSong: songData,
           currentSongUrl: songUrl,
           lastPlayedSong: nextLastPlayed,
@@ -95,6 +98,7 @@ const useGameStore = create(
         gameState: 'playing',
         score: 0,
         combo: 0,
+        maxCombo: 0,
         health: 100,
         songTime: -3,
         isPlaying: true,
@@ -111,27 +115,22 @@ const useGameStore = create(
 
     updateTime: (delta) => set((state) => {
         if (!state.isPlaying) return {};
-        const newTime = state.songTime + (delta * state.midiSpeed);
-        
-        // Auto-end song (or transition straight from Demo Mode into live 3-2-1 countdown)
-        if (state.currentSong && newTime > state.currentSong.duration + 2) {
-            if (state.demoMode) {
-              if (typeof state._micStarter === 'function') state._micStarter();
-              return {
-                demoMode: false,
-                isPlaying: true,
-                gameState: 'playing',
-                songTime: -3,
-                score: 0,
-                combo: 0,
-                health: 100,
-                hitNotes: new Set(),
-                playedMidi: null,
-                lastHit: null,
-                activeFreqs: [],
-                playedMidis: []
-              };
-            }
+
+        // The 3-2-1 countdown is real time. Only the song itself follows
+        // midiSpeed, so 0.5× does not make the countdown twice as long.
+        // In live mode, hold the countdown until the mic is actually ready.
+        const waitingForMic =
+          state.songTime < 0 && !state.demoMode && state.micStatus !== 'ready';
+        if (waitingForMic) return {};
+
+        const step = state.songTime < 0 ? delta : delta * state.midiSpeed;
+        const newTime = state.songTime + step;
+
+        // The chart already ends shortly after the final onset. Do not add a
+        // second multi-second buffer to the end of the song.
+        if (state.currentSong && newTime > state.currentSong.duration + 0.5) {
+            // Demo ends on its own summary. Do not force the mic on the viewer;
+            // "Play it yourself" is an explicit choice on that screen.
             return { isPlaying: false, gameState: 'summary', songTime: newTime };
         }
         return { songTime: newTime };
@@ -168,17 +167,28 @@ const useGameStore = create(
     setScrollSpeed: (speed) => set({ scrollSpeed: speed }),
     setDecibelThreshold: (db) => set({ decibelThreshold: db }),
     setLastPlayedSong: (songMeta) => set({ lastPlayedSong: songMeta }),
+    setDifficultyFilter: (difficultyFilter) => set({ difficultyFilter }),
     setDemoMode: (val) => set({ demoMode: Boolean(val) }),
     toggleDemoMode: () => set((state) => ({ demoMode: !state.demoMode }))
   }
     }),
     {
       name: 'kalimba-game-settings',
+      merge: (persisted, current) => {
+        const merged = { ...current, ...persisted };
+        // Normalise older persisted speeds (0.35, 0.55, 1.15, 1.3) to the
+        // current simple preset ladder so the label and playback agree.
+        const preset = speedPreset(merged.midiSpeed);
+        merged.midiSpeed = preset.midiSpeed;
+        merged.scrollSpeed = preset.value;
+        return merged;
+      },
       partialize: (state) => ({
         decibelThreshold: state.decibelThreshold,
         scrollSpeed: state.scrollSpeed,
         midiSpeed: state.midiSpeed,
         lastPlayedSong: state.lastPlayedSong,
+        difficultyFilter: state.difficultyFilter,
         demoMode: state.demoMode
       })
     }

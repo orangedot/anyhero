@@ -3,6 +3,7 @@ import useGameStore from '../../store/gameStore';
 import useTunerStore from '../../store/tunerStore';
 import { loadMidiSong, parseMidiArrayBuffer } from '../../utils/midiLoader';
 import { BUILTIN_SONGS, CATALOG_FILTER_TAGS, getSongFitForLanes, getSyncSongFitForLanes } from '../../utils/songsCatalog';
+import { compareCatalogSongs } from '../../utils/songCatalogMeta';
 import { playSongPreview, stopSongPreview } from '../../utils/kalimbaAudio';
 import { searchArchiveMidis, getArchiveMidiUrl } from '../../utils/archiveApi';
 import { usePlayerStore } from '../../store/playerStore';
@@ -85,7 +86,7 @@ export default function SongLibrary({ onClose }) {
     if (song.url === 'random') {
       const palette = ['#4fa39b', '#e0a526', '#df644d', '#7b96c9', '#a785b0'];
       const notes = [];
-      let time = 2.0;
+      let time = 0.6;
       for (let i = 0; i < 50; i++) {
         const lane = lanes[Math.floor(Math.random() * lanes.length)];
         notes.push({
@@ -98,7 +99,7 @@ export default function SongLibrary({ onClose }) {
         });
         time += Math.random() > 0.7 ? 0.5 : 0.25;
       }
-      startGame({ notes, duration: time + 2 }, 'random', { ...song, source: 'builtin' });
+      startGame({ notes, duration: time + 0.6 }, 'random', { ...song, source: 'builtin' });
       if (onClose) onClose();
       return;
     }
@@ -200,7 +201,7 @@ export default function SongLibrary({ onClose }) {
   };
 
   const filteredBuiltinSongs = useMemo(() => {
-    return BUILTIN_SONGS.filter(song => {
+    const matched = BUILTIN_SONGS.filter(song => {
       if (selectedTag === 'Fits My Kalimba') {
         const fit = fitMap[song.id];
         if (!song.tags.includes('All Tunings') && (!fit || fit.exactPct < 80)) return false;
@@ -213,6 +214,7 @@ export default function SongLibrary({ onClose }) {
       }
       return true;
     });
+    return matched.sort(compareCatalogSongs);
   }, [selectedTag, debouncedSearch, fitMap]);
 
   const visibleBuiltinSongs = useMemo(
@@ -435,7 +437,8 @@ export default function SongLibrary({ onClose }) {
                         onClick={() => {
                           stopSongPreview();
                           if (!demoMode) requestMic();
-                          startGame({ notes: s.notes, duration: 60 }, s.title, {
+                          const lastNote = (s.notes || []).reduce((latest, note) => Math.max(latest, note.time), 0);
+                          startGame({ notes: s.notes, duration: lastNote + 1.5 }, s.title, {
                             id: s.id,
                             label: s.title,
                             hint: `By ${s.creator}`,

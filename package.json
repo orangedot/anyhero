@@ -5,10 +5,18 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node scripts/generate-og.mjs",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "screenshots": "node scripts/capture-screenshots.mjs"
+    "screenshots": "node scripts/capture-screenshots.mjs",
+    "analyze:midi": "node scripts/analyze_midi_playability.mjs --out reports",
+    "import:midi": "python3 scripts/import_midi_folder.py public/kalimba_pd_clean --dedupe --skip-broken --exclude-queue --queue-dir \"\"",
+    "clean:midi": "node scripts/clean_midi_dataset.mjs --apply --clean",
+    "queue:midi": "python3 scripts/build_arrangement_queue.py",
+    "manifest:midi": "node scripts/build_release_manifests.mjs",
+    "deploy": "npm run build && wrangler deploy",
+    "split:midi": "python3 scripts/split_midi_dataset.py --apply"
   },
   "dependencies": {
     "@react-three/drei": "^9.122.0",
@@ -25,6 +33,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@resvg/resvg-js": "^2.6.2",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
@@ -33,6 +42,7 @@
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
     "playwright-core": "^1.65.1",
+    "satori": "^0.63.2",
     "vite": "^6.0.0"
   }
 }

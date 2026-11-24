@@ -114,15 +114,46 @@ function mapMidiToLane(midi, lanes, minLaneMidi, maxLaneMidi) {
   return bestLane;
 }
 
-export function extractRawMidisFromBuffer(arrayBuffer) {
-  const midi = new Midi(arrayBuffer);
-  const rawMidis = [];
+/**
+ * Some .mid files are RIFF/RMID containers. The SMF payload starts at the
+ * embedded MThd chunk; @tonejs/midi only understands the bare SMF.
+ */
+function toSmfBuffer(arrayBuffer) {
+  const bytes = new Uint8Array(arrayBuffer);
+  const isRiff = bytes.length >= 12
+    && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
+  if (!isRiff) return arrayBuffer;
+  for (let i = 12; i + 4 <= bytes.length; i++) {
+    if (bytes[i] === 0x4d && bytes[i + 1] === 0x54 && bytes[i + 2] === 0x68 && bytes[i + 3] === 0x64) {
+      return arrayBuffer.slice(i);
+    }
+  }
+  return arrayBuffer;
+}
+
+/**
+ * Collect the musical note stream: drop GM percussion (channel 9, which the app
+ * cannot play as tines) and collapse duplicated (pitch, onset) events from
+ * doubled tracks. Without this, one piano roll becomes two required plucks.
+ */
+function collectMusicalNotes(midi) {
+  const seen = new Set();
+  const notes = [];
   midi.tracks.forEach(track => {
+    if (track.channel === 9) return;
     track.notes.forEach(note => {
-      rawMidis.push(note.midi);
+      const key = `${note.midi}@${Math.round(note.time * 50)}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      notes.push(note);
     });
   });
-  return rawMidis;
+  return notes;
+}
+
+export function extractRawMidisFromBuffer(arrayBuffer) {
+  const midi = new Midi(toSmfBuffer(arrayBuffer));
+  return collectMusicalNotes(midi).map(note => note.midi);
 }
 
 export function parseMidiArrayBuffer(arrayBuffer, lanes, { autoTranspose = true } = {}) {
@@ -130,11 +161,9 @@ export function parseMidiArrayBuffer(arrayBuffer, lanes, { autoTranspose = true 
     return { notes: [], duration: 0, fit: analyzeNotesFit([], []) };
   }
 
-  const midi = new Midi(arrayBuffer);
-  const rawMidis = [];
-  midi.tracks.forEach(track => {
-    track.notes.forEach(note => rawMidis.push(note.midi));
-  });
+  const midi = new Midi(toSmfBuffer(arrayBuffer));
+  const musicalNotes = collectMusicalNotes(midi);
+  const rawMidis = musicalNotes.map(note => note.midi);
 
   const fit = analyzeNotesFit(rawMidis, lanes);
   const shift = autoTranspose ? fit.bestShift : 0;
@@ -144,30 +173,28 @@ export function parseMidiArrayBuffer(arrayBuffer, lanes, { autoTranspose = true 
   const maxLaneMidi = Math.max(...laneMidis);
 
   const notes = [];
-  let duration = 0;
+  let lastNoteTime = 0;
+  const NOTE_LEAD_IN = 0.35; // small visual lead after the 3-2-1 countdown
+  const NOTE_TAIL = 1.0;     // let the final note fall/hit, then finish
 
-  midi.tracks.forEach(track => {
-    track.notes.forEach(note => {
-      const bestLane = mapMidiToLane(note.midi + shift, lanes, minLaneMidi, maxLaneMidi);
+  musicalNotes.forEach(note => {
+    const bestLane = mapMidiToLane(note.midi + shift, lanes, minLaneMidi, maxLaneMidi);
 
-      notes.push({
-        id: uuidv4(),
-        laneIndex: bestLane.laneIndex,
-        midi: bestLane.midi,
-        time: note.time + 2.0, // 2s buffer for countdown
-        duration: note.duration,
-        color: ACOUSTIC_COLORS[bestLane.laneIndex % ACOUSTIC_COLORS.length]
-      });
-
-      if (note.time + note.duration > duration) {
-        duration = note.time + note.duration;
-      }
+    notes.push({
+      id: uuidv4(),
+      laneIndex: bestLane.laneIndex,
+      midi: bestLane.midi,
+      time: note.time + NOTE_LEAD_IN,
+      duration: note.duration,
+      color: ACOUSTIC_COLORS[bestLane.laneIndex % ACOUSTIC_COLORS.length]
     });
+
+    if (note.time > lastNoteTime) lastNoteTime = note.time;
   });
 
   notes.sort((a, b) => a.time - b.time);
 
-  return { notes, duration: duration + 4, fit };
+  return { notes, duration: lastNoteTime + NOTE_LEAD_IN + NOTE_TAIL, fit };
 }
 
 export async function readValidMidiBuffer(response) {

@@ -9,47 +9,47 @@ import { IMPORTED_SONGS } from './importedCatalog';
  *   3. Exact tuning fit & optimal key transposition are computed automatically per kalimba.
  */
 export const BUILTIN_SONGS = [
-  ...IMPORTED_SONGS,
+  ...IMPORTED_SONGS.filter(song => song.releaseChannel !== 'queue'),
   {
     id: 'frere',
     label: 'Frère Jacques',
     hint: 'Gentle · Easy',
-    url: '/frere_jaques_kalimba.mid',
+    url: '/songs/frere_jaques_kalimba.mid',
     tags: ['Easy', 'Folk', '17-Key', 'B-Series']
   },
   {
     id: 'tetris',
     label: 'Tetris Theme',
     hint: 'Rhythmic · Medium',
-    url: '/tetris_kalimba.mid',
+    url: '/songs/tetris_kalimba.mid',
     tags: ['Medium', 'Game', 'A Minor', 'B-Series']
   },
   {
     id: 'animal',
     label: 'Animal Crossing',
     hint: 'Pastoral · Medium',
-    url: '/animal_crossing_kalimba.mid',
+    url: '/songs/animal_crossing_kalimba.mid',
     tags: ['Medium', 'Game', '17-Key']
   },
   {
     id: 'jurassic',
     label: 'Jurassic Park',
     hint: 'Harmonic · Double tine',
-    url: '/jurassic_park_kalimba_double.mid',
+    url: '/songs/jurassic_park_kalimba_double.mid',
     tags: ['Medium', 'Film', '17-Key']
   },
   {
     id: 'telemann',
     label: 'Telemann — Harmonischer',
     hint: 'Baroque · Classical',
-    url: '/telemann_harmonischer_[ist_widerwaertigkeit.mid',
+    url: '/songs/telemann_harmonischer_[ist_widerwaertigkeit.mid',
     tags: ['Classical', '17-Key', 'B-Series']
   },
   {
     id: 'bohemian',
     label: 'Bohemian Rhapsody',
     hint: 'Ballad · Hard',
-    url: '/Queen - Bohemian Rhapsody.mid',
+    url: '/songs/Queen - Bohemian Rhapsody.mid',
     tags: ['Hard', 'Rock', '17-Key']
   },
   {
@@ -167,7 +167,8 @@ export const CATALOG_FILTER_TAGS = [
   'Folk',
   'Game',
   'A Minor',
-  '17-Key'
+  '17-Key',
+  'Beta'
 ];
 
 // Cache raw MIDI note lists per URL so switching kalimbas recalculates fit instantaneously

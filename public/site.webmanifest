@@ -1,0 +1,21 @@
+{
+  "name": "ANYHERO",
+  "short_name": "ANYHERO",
+  "description": "Precision browser tuning for Hokema, 5–17 key kalimbas, and any custom scale. Compose in the studio and practice with an interactive rhythm game—no install required.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0E0E10",
+  "theme_color": "#0E0E10",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "dir": "/Users/whatever/Projekte/153 KalimbaHero/kalimba-hero/public/kalimba_pd_clean",
+  "dryRun": false,
+  "filesScanned": 5833,
+  "uniqueFiles": 3434,
+  "duplicateFiles": 2399,
+  "duplicatesDeleted": 2399,
+  "cleaned": 3394,
+  "cleanErrors": 40,
+  "notesBefore": 7941736,
+  "notesAfter": 6483216,
+  "duplicateNotesRemoved": 1081811,
+  "percussionNotesRemoved": 376709,
+  "manifest": "reports/cleanup_manifest_pass1.csv"
+}

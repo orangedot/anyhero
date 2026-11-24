@@ -2,6 +2,7 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createServer } from 'vite';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -9,7 +10,49 @@ const SCREENSHOTS_DIR = process.env.SCREENSHOTS_OUT
   ? path.resolve(ROOT_DIR, process.env.SCREENSHOTS_OUT)
   : path.join(ROOT_DIR, 'screenshots');
 
-const BASE_URL = process.env.BASE_URL || 'http://localhost:7777';
+const BASE_URL = process.env.BASE_URL || 'http://localhost:5173';
+
+async function isReachable(url, timeoutMs = 1500) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    return res.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function ensureLocalServer() {
+  let parsed;
+  try {
+    parsed = new URL(BASE_URL);
+  } catch {
+    return null;
+  }
+  if (!['localhost', '127.0.0.1', '::1'].includes(parsed.hostname)) {
+    return null;
+  }
+  if (await isReachable(BASE_URL)) {
+    return null;
+  }
+
+  const port = Number(parsed.port || 7777);
+  console.log(`Starting local Vite server on ${parsed.origin}...`);
+  const server = await createServer({
+    server: { port, strictPort: true }
+  });
+  await server.listen();
+
+  for (let attempt = 0; attempt < 40; attempt++) {
+    if (await isReachable(BASE_URL)) return server;
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  await server.close();
+  throw new Error(`Vite server started but ${BASE_URL} never became reachable.`);
+}
 
 const CHROME_CANDIDATES = [
   process.env.CHROME_PATH,
@@ -25,6 +68,22 @@ function findBrowserExecutable() {
     if (fs.existsSync(candidate)) return candidate;
   }
   throw new Error('No Chrome/Chromium executable found. Set CHROME_PATH=/path/to/chrome.');
+}
+
+
+async function selectRandomSong(page, desktop) {
+  // "Random Jam" is the last built-in song, so it is not in the first 25
+  // visible chips after the imported catalog. Filter for it first.
+  const search = page.locator('.folio-search-input');
+  if (await search.count()) {
+    await search.fill('Random Jam');
+    await page.waitForTimeout(250);
+  }
+  const selector = desktop
+    ? '.song-list-item[data-song-id="random"]'
+    : '.song-chip[data-song-id="random"]';
+  await page.waitForSelector(selector, { timeout: 8000 });
+  await page.click(selector);
 }
 
 const VIEWPORTS = [
@@ -234,11 +293,7 @@ async function captureAllForViewport(browser, vp) {
     await page.waitForSelector('.menu-overlay', { timeout: 5000 });
 
     // 7. Play Mode: Ready Countdown (3-2-1)
-    if (isDesktopLayout) {
-      await page.click('.song-list-item[data-song-id="random"]');
-    } else {
-      await page.click('.song-chip[data-song-id="random"]');
-    }
+    await selectRandomSong(page, isDesktopLayout);
     await page.click('.menu-play-btn');
     await page.waitForSelector('.ready-overlay', { timeout: 5000 });
     await snap('07-play-ready');
@@ -255,10 +310,15 @@ async function captureAllForViewport(browser, vp) {
 
     // 10. Game Finished / Summary Screen
     await page.evaluate(() => {
+      const state = window.__kalimbaGameStore?.getState();
+      const notes = state?.currentSong?.notes || [];
+      const hits = new Set(notes.slice(0, Math.round(notes.length * 0.88)).map(n => n.id));
       window.__kalimbaGameStore?.setState({
         isPlaying: false,
         gameState: 'summary',
-        score: 11250
+        score: 11250,
+        maxCombo: 18,
+        hitNotes: hits
       });
     });
     await page.waitForSelector('.summary-overlay', { timeout: 5000 });
@@ -311,7 +371,7 @@ async function captureLightPreviews(browser) {
       if (vp.name === '2k-screen') {
         await page.click('.tuner-exit-btn');
         await page.waitForSelector('.menu-overlay', { timeout: 5000 });
-        await page.click('.song-list-item[data-song-id="random"]');
+        await selectRandomSong(page, true);
         await page.click('.menu-play-btn');
         await page.waitForSelector('.ready-overlay', { state: 'detached', timeout: 7000 });
         await page.waitForTimeout(450);
@@ -329,6 +389,8 @@ async function main() {
   const executablePath = findBrowserExecutable();
   console.log(`Using browser: ${executablePath}`);
   console.log(`Target URL: ${BASE_URL}`);
+
+  const devServer = await ensureLocalServer();
 
   const browser = await chromium.launch({
     executablePath,
@@ -378,6 +440,7 @@ async function main() {
     }
   } finally {
     await browser.close();
+    if (devServer) await devServer.close();
   }
 }
 

@@ -12,7 +12,8 @@ dist
 dist-ssr
 screenshots/
 public/MIDI/
-public/filelist.txt
+midi_queue/
+filelist.txt
 pd_audit_report.csv
 kalimba_pd_review/
 *.local

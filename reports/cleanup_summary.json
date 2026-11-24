@@ -1,0 +1,42 @@
+{
+  "pass1_clean": {
+    "dir": "/Users/whatever/Projekte/153 KalimbaHero/kalimba-hero/public/kalimba_pd_clean",
+    "dryRun": false,
+    "filesScanned": 5833,
+    "uniqueFiles": 3434,
+    "duplicateFiles": 2399,
+    "duplicatesDeleted": 2399,
+    "cleaned": 3394,
+    "cleanErrors": 40,
+    "notesBefore": 7941736,
+    "notesAfter": 6483216,
+    "duplicateNotesRemoved": 1081811,
+    "percussionNotesRemoved": 376709,
+    "manifest": "reports/cleanup_manifest_pass1.csv"
+  },
+  "pass2_dedupe_after_metadata_stripping": {
+    "dir": "/Users/whatever/Projekte/153 KalimbaHero/kalimba-hero/public/kalimba_pd_clean",
+    "dryRun": false,
+    "filesScanned": 3434,
+    "uniqueFiles": 3410,
+    "duplicateFiles": 24,
+    "duplicatesDeleted": 24,
+    "cleaned": 0,
+    "cleanErrors": 0,
+    "notesBefore": 0,
+    "notesAfter": 0,
+    "duplicateNotesRemoved": 0,
+    "percussionNotesRemoved": 0,
+    "manifest": "/Users/whatever/Projekte/153 KalimbaHero/kalimba-hero/reports/cleanup_manifest.csv"
+  },
+  "totals": {
+    "duplicatesRemoved": 2423,
+    "filesCleaned": 3394,
+    "cleanErrors": 40,
+    "duplicateNotesRemoved": 1081811,
+    "percussionNotesRemoved": 376709,
+    "filesRemaining": 3370,
+    "brokenFilesDeletedByUser": 40
+  },
+  "currentLayout": "public/kalimba_pd_clean = 419 launch/beta (deployed); midi_queue = 2951 queue (local, not deployed); catalog = 419; R2 bucket kalimba-hero-midi deleted"
+}
