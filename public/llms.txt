@@ -1,0 +1,22 @@
+# ANYHERO (Kalimba Hero)
+
+> Precision browser tuner, audio studio, and 3D rhythm trainer for kalimbas and custom scales at https://anyhero.org/.
+
+## Supported Instrument Families
+- Hokema B-Series: B5 (F Minor), B7 (C Pentatonic), B9 (A Minor Standard), B11 Melody (G Major), B15 (G Major), B17 (C Major), B17 Mini (C Major), Twin (2x 9-Key)
+- Hokema Sansula: Sansula Basic / Renaissance (A Minor), Sansula Melody (G Major 11-Key)
+- Standard & Custom: Standard 17-Key (C Major) and arbitrary user-defined custom scales (5–17+ tines)
+
+## Shareable Deep-Link Parameters
+- `?preset=<slug>`: Activates a built-in instrument preset on load (e.g. `?preset=hokema-b5`, `?preset=hokema-b9`, `?preset=sansula-basic`)
+- `?scale=<comma-separated-notes>&name=<url-encoded-title>`: Loads and activates a custom scale directly from the URL (e.g. `?scale=F4,Ab4,C5,Eb5,F5&name=Hokema+B5+F+Minor`)
+
+## Key Capabilities
+- Real-time acoustic pitch detection tuner with cent accuracy ruler and adjustable noise sensitivity gate
+- Interactive 3D rhythm trainer with Play and Watch Demo modes, tempo presets, and per-lane hit feedback
+- Browser audio studio with tone-roll recording, looping playback, and Public Domain MIDI repertoire
+
+## Source & License
+- Website: https://anyhero.org/
+- Repository: https://github.com/orangedot/kalimba-hero-web
+- Fonts: Inter (SIL Open Font License 1.1)

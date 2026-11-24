@@ -1,12 +1,31 @@
 import React, { useState } from 'react';
 import useTunerStore, { SCALES } from '../../store/tunerStore';
+import { buildScaleShareUrl } from '../../utils/scaleShare';
 import ModalDialog from './ModalDialog';
 import { IconCheck, IconX, IconTrash } from './Icons';
 
 export default function ModelSelectorModal({ isOpen, onClose, currentScaleId, onSelectScale }) {
   const [activeCategory, setActiveCategory] = useState('All');
+  const [copiedLink, setCopiedLink] = useState(false);
   const savedInstruments = useTunerStore(s => s.savedInstruments || []);
   const deleteSavedInstrument = useTunerStore(s => s.deleteSavedInstrument);
+  const getActiveLanes = useTunerStore(s => s.getActiveLanes);
+  const getScaleInfo = useTunerStore(s => s.getScaleInfo);
+
+  const handleCopyShareLink = async () => {
+    const url = buildScaleShareUrl({
+      currentScaleId,
+      activeScaleMeta: getScaleInfo(currentScaleId),
+      lanes: getActiveLanes()
+    });
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      window.prompt('Copy share link:', url);
+    }
+  };
 
   const baseCategories = ['All', 'Hokema B-Series', 'Hokema Sansula', 'Standard & Custom'];
   const categories = savedInstruments.length > 0
@@ -100,6 +119,13 @@ export default function ModelSelectorModal({ isOpen, onClose, currentScaleId, on
             );
           })}
         </div>
+      </div>
+
+      <div className="dialog-footer-share">
+        <button type="button" className="btn btn-secondary share-link-btn" onClick={handleCopyShareLink}>
+          {copiedLink ? <IconCheck size={15} /> : null}
+          <span>{copiedLink ? 'Share Link Copied' : 'Copy Share Link'}</span>
+        </button>
       </div>
     </ModalDialog>
   );

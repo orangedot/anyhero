@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import useGameStore from '../../store/gameStore';
 import useTunerStore from '../../store/tunerStore';
 import { loadMidiSong } from '../../utils/midiLoader';
@@ -10,10 +10,11 @@ import { getAvatarSvg } from '../../utils/avatarUtils';
 import { useTheme } from '../../utils/theme';
 import { SPEEDS } from '../../utils/gameSpeeds';
 import { getSongDifficulty, compareCatalogSongs } from '../../utils/songCatalogMeta';
-import PlayerBoard from './PlayerBoard';
-import SongLibrary from './SongLibrary';
-import AvatarCreator from './AvatarCreator';
-import ModelSelectorModal from './ModelSelectorModal';
+
+const PlayerBoard = lazy(() => import('./PlayerBoard'));
+const SongLibrary = lazy(() => import('./SongLibrary'));
+const AvatarCreator = lazy(() => import('./AvatarCreator'));
+const ModelSelectorModal = lazy(() => import('./ModelSelectorModal'));
 import {
   IconMusic,
   IconPlay,
@@ -709,15 +710,31 @@ export default function Menu() {
         </button>
       </nav>
 
-      {showPlayerBoard && <PlayerBoard onClose={() => setShowPlayerBoard(false)} />}
-      {showSongLibrary && <SongLibrary onClose={() => setShowSongLibrary(false)} />}
-      {showAvatarCreator && <AvatarCreator onClose={() => setShowAvatarCreator(false)} />}
-      <ModelSelectorModal
-        isOpen={showModelSelector}
-        onClose={() => setShowModelSelector(false)}
-        currentScaleId={currentScaleId}
-        onSelectScale={handleScaleSelect}
-      />
+      {showPlayerBoard && (
+        <Suspense fallback={null}>
+          <PlayerBoard onClose={() => setShowPlayerBoard(false)} />
+        </Suspense>
+      )}
+      {showSongLibrary && (
+        <Suspense fallback={null}>
+          <SongLibrary onClose={() => setShowSongLibrary(false)} />
+        </Suspense>
+      )}
+      {showAvatarCreator && (
+        <Suspense fallback={null}>
+          <AvatarCreator onClose={() => setShowAvatarCreator(false)} />
+        </Suspense>
+      )}
+      {showModelSelector && (
+        <Suspense fallback={null}>
+          <ModelSelectorModal
+            isOpen={showModelSelector}
+            onClose={() => setShowModelSelector(false)}
+            currentScaleId={currentScaleId}
+            onSelectScale={handleScaleSelect}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

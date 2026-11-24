@@ -27,23 +27,22 @@
 
     --text-primary-light: #221a14;
     --text-primary-dark: #f3ecdd;
-    --text-secondary-light: #5b4d40;
-    --text-secondary-dark: #c4b8a5;
-    --text-muted-light: #7c6d5f;
-    --text-muted-dark: #918473;
+    --text-secondary-light: #524539;
+    --text-secondary-dark: #cfc3b0;
+    --text-muted-light: #5b4e43;
+    --text-muted-dark: #b4a796;
 
     --border-hairline-light: rgba(58, 42, 30, 0.13);
     --border-hairline-dark: rgba(243, 236, 221, 0.1);
     --border-strong-light: rgba(58, 42, 30, 0.25);
     --border-strong-dark: rgba(243, 236, 221, 0.2);
 
-    /* Mineral Pigments */
-    --accent-light: #2f7f79;
-    --accent-dark: #4fa39b;
-    --accent-hover-light: #256863;
-    --accent-hover-dark: #5fb8af;
-    --accent-soft-light: rgba(47, 127, 121, 0.13);
-    --accent-soft-dark: rgba(79, 163, 155, 0.16);
+    --accent-light: #206762;
+    --accent-dark: #5dbcb3;
+    --accent-hover-light: #19534f;
+    --accent-hover-dark: #72cbc2;
+    --accent-soft-light: rgba(32, 103, 98, 0.13);
+    --accent-soft-dark: rgba(93, 188, 179, 0.16);
     --accent-ink-light: #faf6ec;
     --accent-ink-dark: #0f1918;
 
@@ -54,19 +53,19 @@
     --play-ink-light: #f3ecdd;
     --play-ink-dark: #1a130c;
 
-    --pigment-ochre-light: #c98a18;
+    --pigment-ochre-light: #8a5b07;
     --pigment-ochre-dark: #e0a526;
-    --pigment-vermilion-light: #c4452d;
-    --pigment-vermilion-dark: #df644d;
+    --pigment-vermilion-light: #b23821;
+    --pigment-vermilion-dark: #e6735c;
     --pigment-indigo-light: #1b2a49;
-    --pigment-indigo-dark: #7b96c9;
+    --pigment-indigo-dark: #8ba6db;
 
-    --tune-ok-light: #2f7f79;
-    --tune-ok-dark: #54ad9f;
-    --tune-close-light: #c98a18;
+    --tune-ok-light: #206762;
+    --tune-ok-dark: #5dbcb3;
+    --tune-close-light: #8a5b07;
     --tune-close-dark: #e0a526;
-    --tune-off-light: #c4452d;
-    --tune-off-dark: #df644d;
+    --tune-off-light: #b23821;
+    --tune-off-dark: #e6735c;
 
     --wood-bridge-light: #3a2a1e;
     --wood-bridge-dark: #3a2a1e;

@@ -1,11 +1,13 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, lazy, Suspense } from 'react';
 import useTunerStore from '../../store/tunerStore';
 import useGameStore from '../../store/gameStore';
 import { usePlayerStore } from '../../store/playerStore';
 import { midiToFreq, freqToMidi, getCentsDiff, midiToNoteName } from '../../utils/math';
 import { SCALES } from '../../utils/scales';
 import { playKalimbaNote } from '../../utils/kalimbaAudio';
-import ModelSelectorModal from './ModelSelectorModal';
+import { buildScaleShareUrl } from '../../utils/scaleShare';
+
+const ModelSelectorModal = lazy(() => import('./ModelSelectorModal'));
 import {
   IconTuning,
   IconSliders,
@@ -930,18 +932,42 @@ export default function Tuner() {
                   </div>
                   {instSavedToast && <div className="studio-inline-toast">{instSavedToast}</div>}
                 </div>
+
+                <div className="editor-row">
+                  <button
+                    type="button"
+                    className="btn btn-secondary share-link-btn"
+                    disabled={lanes.length === 0}
+                    onClick={async () => {
+                      const url = buildScaleShareUrl({ currentScaleId, activeScaleMeta, lanes });
+                      try {
+                        await navigator.clipboard.writeText(url);
+                        setInstSavedToast('Share link copied to clipboard');
+                        setTimeout(() => setInstSavedToast(''), 2500);
+                      } catch {
+                        window.prompt('Copy share link:', url);
+                      }
+                    }}
+                  >
+                    <span>Copy Share Link</span>
+                  </button>
+                </div>
               </div>
             )}
           </aside>
         </div>
       </div>
 
-      <ModelSelectorModal
-        isOpen={showModelSelector}
-        onClose={() => setShowModelSelector(false)}
-        currentScaleId={currentScaleId}
-        onSelectScale={handleScaleChange}
-      />
+      {showModelSelector && (
+        <Suspense fallback={null}>
+          <ModelSelectorModal
+            isOpen={showModelSelector}
+            onClose={() => setShowModelSelector(false)}
+            currentScaleId={currentScaleId}
+            onSelectScale={handleScaleChange}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

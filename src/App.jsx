@@ -1,18 +1,33 @@
-import React, { useState, useEffect } from 'react';
-import { Canvas } from '@react-three/fiber';
-import Scene from './components/canvas/Scene';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import Menu from './components/dom/Menu';
-import Tuner from './components/dom/Tuner';
-import HUD from './components/dom/HUD';
 import useGameStore from './store/gameStore';
+import useTunerStore from './store/tunerStore';
 import { usePitchDetector } from './hooks/usePitchDetector';
-import { useGameLoop } from './hooks/useGameLoop';
 import { IconPlay, IconRotateCcw, IconMusic, IconStar, IconHankoSeal } from './components/dom/Icons';
 import { SPEEDS, speedPreset } from './utils/gameSpeeds';
+import { applyScaleFromUrl } from './utils/scaleShare';
 
-function GameController() {
-  useGameLoop();
-  return null;
+const StageCanvas = lazy(() => import('./components/canvas/StageCanvas'));
+const Tuner = lazy(() => import('./components/dom/Tuner'));
+const HUD = lazy(() => import('./components/dom/HUD'));
+
+function CanvasStaticPreview() {
+  const lanes = useTunerStore(s => s.getActiveLanes());
+  return (
+    <div className="canvas-static-preview" aria-hidden="true">
+      <div className="canvas-preview-highway">
+        <div className="canvas-preview-bridge" />
+        <div className="canvas-preview-lanes">
+          {lanes.slice(0, 17).map((lane) => (
+            <div key={lane.id} className="canvas-preview-lane">
+              <span className="canvas-preview-tine" />
+              <span className="canvas-preview-pad">{lane.note}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function SummarySpeedPicker({ midiSpeed, nextPreset, showNext, onSelect }) {
@@ -57,8 +72,6 @@ function SongSummaryOverlay() {
   const midiSpeed = useGameStore(s => s.midiSpeed || 1);
   const { setDemoMode, replaySong, setGameState, requestMic, setMidiSpeed, setScrollSpeed } = useGameStore(s => s.actions);
   const [displayedScore, setDisplayedScore] = useState(0);
-  // Capture the speed the run was actually played at, so changing the speed
-  // on this screen does not move the "next level" target.
   const [runSpeed] = useState(midiSpeed);
   const totalNotes = currentSong?.notes?.length || 0;
   const notesHit = hitNotes?.size || 0;
@@ -249,6 +262,48 @@ function SongSummaryOverlay() {
 export default function App() {
   const gameState = useGameStore(s => s.gameState);
   const setCurrentPitch = useGameStore(s => s.actions.setCurrentPitch);
+  const [engineReady, setEngineReady] = useState(false);
+
+  useEffect(() => {
+    applyScaleFromUrl(useTunerStore);
+  }, []);
+
+  useEffect(() => {
+    if ('serviceWorker' in navigator && import.meta.env.PROD) {
+      const registerSw = () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      };
+      if (document.readyState === 'complete') {
+        registerSw();
+      } else {
+        window.addEventListener('load', registerSw, { once: true });
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (gameState !== 'menu') {
+      setEngineReady(true);
+      return;
+    }
+    if (engineReady) return;
+
+    let cancelled = false;
+    const activate = () => {
+      if (!cancelled) setEngineReady(true);
+    };
+
+    window.addEventListener('pointerdown', activate, { once: true, passive: true });
+    window.addEventListener('keydown', activate, { once: true, passive: true });
+    window.addEventListener('touchstart', activate, { once: true, passive: true });
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener('pointerdown', activate);
+      window.removeEventListener('keydown', activate);
+      window.removeEventListener('touchstart', activate);
+    };
+  }, [gameState, engineReady]);
 
   usePitchDetector((freq, activeFreqs, dominantDb, topPeaks) => {
     setCurrentPitch(freq);
@@ -262,16 +317,27 @@ export default function App() {
   return (
     <div className="app-container">
       <div className="canvas-layer">
-        <Canvas camera={{ position: [0, 8, 10], fov: 50 }}>
-          <GameController />
-          <Scene />
-        </Canvas>
+        {engineReady ? (
+          <Suspense fallback={<CanvasStaticPreview />}>
+            <StageCanvas />
+          </Suspense>
+        ) : (
+          <CanvasStaticPreview />
+        )}
       </div>
 
       <div className="ui-layer">
         {gameState === 'menu' && <Menu />}
-        {gameState === 'tuning' && <Tuner />}
-        {(gameState === 'playing' || gameState === 'paused') && <HUD />}
+        {gameState === 'tuning' && (
+          <Suspense fallback={null}>
+            <Tuner />
+          </Suspense>
+        )}
+        {(gameState === 'playing' || gameState === 'paused') && (
+          <Suspense fallback={null}>
+            <HUD />
+          </Suspense>
+        )}
         {gameState === 'summary' && <SongSummaryOverlay />}
       </div>
     </div>

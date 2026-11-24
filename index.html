@@ -13,16 +13,25 @@
         }
       } catch (e) {}
     </script>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/anyhero-icon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin="anonymous" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      media="print"
+      onload="this.media='all'"
       crossorigin="anonymous"
     />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        crossorigin="anonymous"
+      />
+    </noscript>
     <title>ANYHERO — Tuner, Studio &amp; Rhythm Trainer for Kalimbas &amp; Custom Scales</title>
     <meta
       name="description"
@@ -62,25 +71,36 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "ANYHERO",
-        "alternateName": "Kalimba Hero",
-        "url": "https://anyhero.org/",
-        "description": "Precision browser tuning for Hokema, 5–17 key kalimbas, and any custom scale. Compose in the studio and practice with an interactive rhythm game—no install required.",
-        "applicationCategory": "MultimediaApplication",
-        "operatingSystem": "Any (Web Browser)",
-        "featureList": [
-          "Real-time pitch detection tuner",
-          "Hokema B-Series and Sansula presets",
-          "Custom key and scale builder",
-          "Browser audio studio",
-          "Interactive rhythm trainer"
-        ],
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "EUR"
-        }
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "ANYHERO",
+            "alternateName": "Kalimba Hero",
+            "url": "https://anyhero.org/",
+            "description": "Precision browser tuning for Hokema, 5–17 key kalimbas, and any custom scale. Compose in the studio and practice with an interactive rhythm game—no install required.",
+            "applicationCategory": "MultimediaApplication",
+            "operatingSystem": "Any (Web Browser)",
+            "featureList": [
+              "Real-time pitch detection tuner",
+              "Hokema B-Series and Sansula presets",
+              "Custom key and scale builder",
+              "Browser audio studio",
+              "Interactive rhythm trainer"
+            ],
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "EUR"
+            }
+          },
+          {
+            "@type": "SoftwareSourceCode",
+            "name": "ANYHERO",
+            "codeRepository": "https://github.com/orangedot/kalimba-hero-web",
+            "programmingLanguage": "JavaScript",
+            "runtimePlatform": "Web Browser"
+          }
+        ]
       }
     </script>
   </head>

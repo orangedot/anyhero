@@ -1,5 +1,89 @@
 @layer components {
-  /* Unified Studio Cards & Buttons */
+  .canvas-static-preview {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 24px 56px;
+    background: radial-gradient(circle at 50% 42%, var(--bg-surface) 0%, var(--bg-canvas) 78%);
+    overflow: hidden;
+  }
+
+  .canvas-preview-highway {
+    width: min(680px, 92vw);
+    height: 76%;
+    border-left: 2px solid color-mix(in srgb, var(--pigment-ochre) 35%, transparent);
+    border-right: 2px solid color-mix(in srgb, var(--pigment-ochre) 35%, transparent);
+    background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--bg-surface) 65%, transparent) 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 0 18px 24px;
+    transform: perspective(640px) rotateX(28deg);
+    transform-origin: bottom center;
+  }
+
+  .canvas-preview-bridge {
+    height: 4px;
+    width: 100%;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--pigment-ochre) 55%, transparent);
+    margin-bottom: 18px;
+  }
+
+  .canvas-preview-lanes {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 8px;
+    align-items: end;
+  }
+
+  .canvas-preview-lane {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .canvas-preview-tine {
+    width: 10px;
+    height: 42px;
+    border-radius: 0 0 6px 6px;
+    background: linear-gradient(180deg, var(--tine-top), var(--tine-bottom));
+    opacity: 0.72;
+  }
+
+  .canvas-preview-pad {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dialog-footer-share {
+    padding: 12px 20px 18px;
+    border-top: 1px solid var(--border-hairline);
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .share-link-btn {
+    min-height: 38px;
+    padding: 8px 14px;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
   .studio-card {
     background: var(--bg-surface);
     border: 1px solid var(--border-hairline);
