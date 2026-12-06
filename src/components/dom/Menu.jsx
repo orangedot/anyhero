@@ -75,6 +75,7 @@ export default function Menu() {
   const difficultyFilter = DIFFICULTY_FILTERS.includes(storedDifficultyFilter) ? storedDifficultyFilter : 'All';
   const setDifficultyFilter = useGameStore(s => s.actions.setDifficultyFilter);
   const micStatus = useGameStore(s => s.micStatus);
+  const micError = useGameStore(s => s.micError);
   const currentPitchDb = useGameStore(s => s.currentPitchDb ?? -100);
   const decibelThreshold = useGameStore(s => s.decibelThreshold ?? -55);
 
@@ -400,16 +401,20 @@ export default function Menu() {
                 <strong>
                   {micStatus === 'initializing'
                     ? 'Connecting microphone…'
-                    : micStatus === 'denied' || micStatus === 'error'
+                    : micStatus === 'denied'
                       ? 'Microphone blocked'
-                      : 'Hear your kalimba'}
+                      : micStatus === 'error'
+                        ? 'Microphone unavailable'
+                        : 'Hear your kalimba'}
                 </strong>
                 <small>
                   {micStatus === 'initializing'
                     ? 'Allow the browser prompt to start the input meter.'
-                    : micStatus === 'denied' || micStatus === 'error'
-                      ? 'Tap to retry, or enable it in browser settings.'
-                      : 'Enable the mic to see your live input level here.'}
+                    : micStatus === 'denied'
+                      ? (micError || 'Allow the microphone in Safari settings, then tap Retry.')
+                      : micStatus === 'error'
+                        ? (micError || 'Check macOS microphone access, then tap Retry.')
+                        : 'Enable the mic to see your live input level here.'}
                 </small>
               </span>
               <span className="menu-mic-prompt-action">

@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Text } from '@react-three/drei';
+import * as THREE from 'three';
 import useGameStore from '../../store/gameStore';
 
 const LANE_COLORS_DARK = [
@@ -112,6 +112,42 @@ function HitParticleBurst({ color }) {
   );
 }
 
+function NoteLabel({ text, color, fontSize, position, rotation }) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 82px "JetBrains Mono", "SFMono-Regular", Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 2);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    return tex;
+  }, [text]);
+
+  useEffect(() => () => texture.dispose(), [texture]);
+
+  return (
+    <mesh position={position} rotation={rotation} renderOrder={2}>
+      <planeGeometry args={[fontSize * 2.15, fontSize * 1.08]} />
+      <meshBasicMaterial
+        map={texture}
+        color={color}
+        transparent
+        side={THREE.DoubleSide}
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </mesh>
+  );
+}
+
 export function Lane({ noteName, midi, index, position, laneWidth = 1.5, isDark = true, isUpperTier }) {
   const playedMidis = useGameStore(s => s.playedMidis || []);
   const lastHit = useGameStore(s => s.lastHit);
@@ -206,18 +242,14 @@ export function Lane({ noteName, midi, index, position, laneWidth = 1.5, isDark 
         <meshBasicMaterial color={isHitLit ? '#ffffff' : ringIdleColor} />
       </mesh>
 
-      {/* Note Name Label */}
-      <Text
+      {/* Note Name Label (canvas texture: no external font resolver) */}
+      <NoteLabel
+        text={noteName}
+        color={isHitLit ? '#ffffff' : labelIdleColor}
+        fontSize={0.24 * Math.max(0.75, scaleRatio)}
         position={[0, 0.052, 0.84]}
         rotation={[-Math.PI / 2, 0, 0]}
-        fontSize={0.24 * Math.max(0.75, scaleRatio)}
-        color={isHitLit ? '#ffffff' : labelIdleColor}
-        anchorX="center"
-        anchorY="middle"
-        fontWeight="bold"
-      >
-        {noteName}
-      </Text>
+      />
     </group>
   );
 }

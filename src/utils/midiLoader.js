@@ -211,11 +211,51 @@ export async function readValidMidiBuffer(response) {
   return isMThd || isRiff ? buffer : null;
 }
 
-export async function fetchMidiBuffer(url) {
+const MIDI_CACHE_NAME = 'anyhero-midi-v1';
+const midiBufferCache = new Map();
+const inFlightMidiFetches = new Map();
+
+function normalizeMidiRequestUrl(url) {
+  if (!url || url.startsWith('http')) return url;
+  try {
+    return encodeURI(decodeURI(url));
+  } catch {
+    return encodeURI(url);
+  }
+}
+
+async function readCachedMidiBuffer(cacheKey) {
+  if (typeof caches === 'undefined') return null;
+  try {
+    const cache = await caches.open(MIDI_CACHE_NAME);
+    const match = await cache.match(cacheKey);
+    if (!match) return null;
+    return await readValidMidiBuffer(match);
+  } catch {
+    return null;
+  }
+}
+
+async function writeCachedMidiBuffer(cacheKey, arrayBuffer) {
+  if (typeof caches === 'undefined' || !arrayBuffer) return;
+  try {
+    const cache = await caches.open(MIDI_CACHE_NAME);
+    const res = new Response(arrayBuffer.slice(0), {
+      status: 200,
+      headers: { 'Content-Type': 'audio/midi' }
+    });
+    await cache.put(cacheKey, res);
+  } catch {
+    return;
+  }
+}
+
+async function downloadMidiBuffer(url) {
   let arrayBuffer = null;
 
   if (url.startsWith('/') || url.startsWith('./') || !url.startsWith('http')) {
-    const response = await fetch(url);
+    const requestUrl = normalizeMidiRequestUrl(url);
+    const response = await fetch(requestUrl);
     arrayBuffer = await readValidMidiBuffer(response);
     if (!arrayBuffer) throw new Error(`Local MIDI invalid or unavailable (${response.status})`);
   } else {
@@ -248,6 +288,37 @@ export async function fetchMidiBuffer(url) {
     throw new Error('Unable to download a valid MIDI track.');
   }
   return arrayBuffer;
+}
+
+export async function fetchMidiBuffer(url) {
+  const cacheKey = normalizeMidiRequestUrl(url);
+  const memHit = midiBufferCache.get(cacheKey);
+  if (memHit) return memHit.slice(0);
+
+  if (inFlightMidiFetches.has(cacheKey)) {
+    const buf = await inFlightMidiFetches.get(cacheKey);
+    return buf.slice(0);
+  }
+
+  const task = (async () => {
+    const diskHit = await readCachedMidiBuffer(cacheKey);
+    if (diskHit) {
+      midiBufferCache.set(cacheKey, diskHit);
+      return diskHit;
+    }
+    const fresh = await downloadMidiBuffer(url);
+    midiBufferCache.set(cacheKey, fresh);
+    await writeCachedMidiBuffer(cacheKey, fresh);
+    return fresh;
+  })();
+
+  inFlightMidiFetches.set(cacheKey, task);
+  try {
+    const buf = await task;
+    return buf.slice(0);
+  } finally {
+    inFlightMidiFetches.delete(cacheKey);
+  }
 }
 
 export async function loadMidiSong(url, lanes, options = {}) {

@@ -99,7 +99,10 @@
   }
 
   .dialog-scroll-body {
-    flex: 1;
+    /* `flex: 1` gives a 0% basis; Safari can collapse the body to zero
+       height in an auto-sized <dialog>. Use the content size as the basis
+       and let it shrink only when the dialog reaches max-height. */
+    flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;

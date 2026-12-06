@@ -1,5 +1,6 @@
 import { analyzeNotesFit, extractRawMidisFromBuffer, fetchMidiBuffer } from './midiLoader';
 import { IMPORTED_SONGS } from './importedCatalog';
+import { BUILTIN_SONG_MIDIS } from './builtinSongMidis';
 
 /**
  * Built-in Repertoire Catalog.
@@ -157,7 +158,11 @@ export const BUILTIN_SONGS = [
     url: 'random',
     tags: ['Easy', 'All Tunings']
   }
-];
+].map(song => (
+  song.midis || !BUILTIN_SONG_MIDIS[song.url]
+    ? song
+    : { ...song, midis: BUILTIN_SONG_MIDIS[song.url] }
+));
 
 export const CATALOG_FILTER_TAGS = [
   'All',

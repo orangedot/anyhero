@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prebuild": "node scripts/generate-og.mjs",
+    "prebuild": "node scripts/generate-og.mjs && node scripts/generate-songs-meta.mjs",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
@@ -15,8 +15,9 @@
     "clean:midi": "node scripts/clean_midi_dataset.mjs --apply --clean",
     "queue:midi": "python3 scripts/build_arrangement_queue.py",
     "manifest:midi": "node scripts/build_release_manifests.mjs",
-    "deploy": "npm run build && wrangler deploy",
-    "split:midi": "python3 scripts/split_midi_dataset.py --apply"
+    "deploy": "npm run build && npm run verify:csp && wrangler deploy",
+    "split:midi": "python3 scripts/split_midi_dataset.py --apply",
+    "verify:csp": "node scripts/verify-csp.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.122.0",

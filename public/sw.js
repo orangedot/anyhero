@@ -1,9 +1,12 @@
-const CACHE_NAME = 'anyhero-cache-v1';
+const CACHE_NAME = 'anyhero-cache-v4';
+const MIDI_CACHE_NAME = 'anyhero-midi-v1';
+const VALID_CACHES = new Set([CACHE_NAME, MIDI_CACHE_NAME]);
+
 const CORE_ASSETS = [
   '/',
-  '/index.html',
   '/manifest.webmanifest',
   '/anyhero-icon.svg',
+  '/favicon.ico',
   '/icon-192.png',
   '/icon-512.png',
   '/apple-touch-icon.png',
@@ -19,9 +22,12 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((k) => !VALID_CACHES.has(k)).map((k) => caches.delete(k)))
+      )
+      .then(() => self.clients.claim())
   );
 });
 
@@ -36,31 +42,52 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          if (res && res.status === 200 && !res.redirected) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('/', copy));
+          }
           return res;
         })
-        .catch(() => caches.match('/index.html'))
+        .catch(() => caches.match('/'))
+    );
+    return;
+  }
+
+  const isMidi = /\.(mid|midi)$/i.test(url.pathname);
+  if (isMidi) {
+    event.respondWith(
+      caches.open(MIDI_CACHE_NAME).then((cache) =>
+        cache.match(req).then((cached) => {
+          if (cached) return cached;
+          return fetch(req).then((res) => {
+            if (res && res.status === 200 && !res.redirected) {
+              cache.put(req, res.clone());
+            }
+            return res;
+          });
+        })
+      )
     );
     return;
   }
 
   const isStaticAsset =
     url.pathname.startsWith('/assets/') ||
-    /\.(js|css|woff2?|png|svg|webp|mid|wasm)$/.test(url.pathname);
+    /\.(js|css|woff2?|png|svg|webp|ico|wasm)$/i.test(url.pathname);
 
   if (isStaticAsset) {
     event.respondWith(
-      caches.match(req).then((cached) => {
-        if (cached) return cached;
-        return fetch(req).then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-          }
-          return res;
-        });
-      })
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(req).then((cached) => {
+          if (cached) return cached;
+          return fetch(req).then((res) => {
+            if (res && res.status === 200 && !res.redirected) {
+              cache.put(req, res.clone());
+            }
+            return res;
+          });
+        })
+      )
     );
   }
 });
